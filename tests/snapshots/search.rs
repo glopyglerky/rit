@@ -190,7 +190,9 @@ fn hash_mismatch_after_an_earlier_match_fails_without_any_stdout() {
         f.commit("verification before publication");
         let good = f.git_text(&["rev-parse", "HEAD:a"]);
         let bad = f.git_text(&["rev-parse", "HEAD:z"]);
-        fs::copy(f.object_path(&good), f.object_path(&bad)).unwrap();
+        let bad_path = f.object_path(&bad);
+        fs::remove_file(&bad_path).unwrap();
+        fs::copy(f.object_path(&good), &bad_path).unwrap();
         rejected(search(&f, &["--query", "needle"]));
     }
 }
