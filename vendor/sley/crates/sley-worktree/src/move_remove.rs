@@ -1398,15 +1398,20 @@ pub(crate) fn print_rm_error_files(
     if files.is_empty() {
         return;
     }
-    let mut message = String::from(if files.len() == 1 { singular } else { plural });
+    let mut message = b"error: ".to_vec();
+    message.extend_from_slice(if files.len() == 1 { singular } else { plural }.as_bytes());
     for path in files {
-        message.push_str("\n    ");
-        message.push_str(&String::from_utf8_lossy(path));
+        message.extend_from_slice(b"\n    ");
+        message.extend_from_slice(path);
     }
     if show_hints {
-        message.push_str(hint);
+        message.extend_from_slice(hint.as_bytes());
     }
-    sley_core::diagnostic!(Stderr, true, "error: {message}");
+    message.push(b'\n');
+    // Keep the caller-owned diagnostics route and the original filename bytes.
+    // A diagnostic I/O failure must not replace the operation's typed error.
+    let _ = sley_core::diagnostics::Diagnostics::current()
+        .write(sley_core::diagnostics::DiagnosticStream::Stderr, &message);
     *errs = true;
 }
 

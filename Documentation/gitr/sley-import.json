@@ -391,9 +391,10 @@
     },
     {
       "path": "crates/sley-cli/src/commands/checkout.rs",
-      "sha256": "a0677763c8b36b047732d739cff721e4008da258e37896b0a579ca3b1956d8dd",
+      "sha256": "88e784a1c536ec6bb0a2c462ee147efee3829161256ccbfe78d4fe4b2c9d2ebd",
       "upstream_blob": "246bbce205bfea59bf44913ae1fa70e3402308cf",
-      "upstream_sha256": "a0677763c8b36b047732d739cff721e4008da258e37896b0a579ca3b1956d8dd"
+      "upstream_sha256": "a0677763c8b36b047732d739cff721e4008da258e37896b0a579ca3b1956d8dd",
+      "change": "Parse grouped and attached checkout and switch branch options, preserve raw path arguments and match implicit HEAD branch output."
     },
     {
       "path": "crates/sley-cli/src/commands/checkout_index.rs",
@@ -584,10 +585,10 @@
     },
     {
       "path": "crates/sley-cli/src/commands/help.rs",
-      "sha256": "1e8a59e4a5d1e7179a0907da830f83139a9b00ddcc09d9134d7173ce3c0c23b6",
+      "sha256": "0863366a5cc487f435256b103383d7f7674adef9e4c71c911ba752cc0e7afe94",
       "upstream_blob": "fe7fbecca5779903bb12ae41e8483845a37b323f",
       "upstream_sha256": "f2a963267d1e5813dc19bacfe6c34e4f6485557e00b38c28e39953ec868f5142",
-      "change": "Expose native upload-archive and command-specific filter-branch unavailability help."
+      "change": "Expose native upload-archive and command-specific filter-branch unavailability help. Count the native fsmonitor helper and check its registration explicitly."
     },
     {
       "path": "crates/sley-cli/src/commands/history.rs",
@@ -603,9 +604,10 @@
     },
     {
       "path": "crates/sley-cli/src/commands/index.rs",
-      "sha256": "5a172a21b6e0011460ca1f12068da8d094c158d821d2a38d3526f05ce087c3c6",
+      "sha256": "9c77d591a795c4313188d345f2c348ab7b5247a5a4d045fa5f2f4f6aa9bb75c1",
       "upstream_blob": "32128175eadf644f95931e7861a44680efac53d8",
-      "upstream_sha256": "5a172a21b6e0011460ca1f12068da8d094c158d821d2a38d3526f05ce087c3c6"
+      "upstream_sha256": "5a172a21b6e0011460ca1f12068da8d094c158d821d2a38d3526f05ce087c3c6",
+      "change": "Accept grouped ls-tree flags."
     },
     {
       "path": "crates/sley-cli/src/commands/interpret_trailers.rs",
@@ -835,9 +837,10 @@
     },
     {
       "path": "crates/sley-cli/src/commands/plumbing/worktree.rs",
-      "sha256": "5d1d5b9c08fea22f96bed460fd0fc216156b08101a9084e0ca5285d55699a2b4",
+      "sha256": "eeb377156c725d444f569a160df0f697bb67096b2fe8e783520cd21aa5afaa7f",
       "upstream_blob": "ffd4232ad49d0d58c1582e4da1e0534df26f94f7",
-      "upstream_sha256": "5d1d5b9c08fea22f96bed460fd0fc216156b08101a9084e0ca5285d55699a2b4"
+      "upstream_sha256": "5d1d5b9c08fea22f96bed460fd0fc216156b08101a9084e0ca5285d55699a2b4",
+      "change": "Decode byte paths in rm and mv and preserve original rm output bytes."
     },
     {
       "path": "crates/sley-cli/src/commands/plumbing_options.rs",
@@ -1008,9 +1011,10 @@
     },
     {
       "path": "crates/sley-cli/src/commands/show.rs",
-      "sha256": "b75c70070a681cefbe3c1d9b1cdf048002758549631483e960c317034368ef87",
+      "sha256": "a17462a0545c90a8ca3b53319c1ad77c73b6154a260cd682e8d6049a7600a053",
       "upstream_blob": "290dda2d7a742510e541869fa8f134cec46af52b",
-      "upstream_sha256": "b75c70070a681cefbe3c1d9b1cdf048002758549631483e960c317034368ef87"
+      "upstream_sha256": "b75c70070a681cefbe3c1d9b1cdf048002758549631483e960c317034368ef87",
+      "change": "Resolve revision tree paths with raw bytes when needed for show."
     },
     {
       "path": "crates/sley-cli/src/commands/show_branch.rs",
@@ -3466,10 +3470,10 @@
     },
     {
       "path": "crates/sley-rev/src/lib.rs",
-      "sha256": "efc71d209f5c735c974a9741bc63dcf9e156b93e884c7cf7551ba834ad6211b8",
+      "sha256": "8f8271c7e7b70147497c3e5329f4510e64386028466e27e207e180cc6e6ae8e1",
       "upstream_blob": "459c6eb0beba6dd65f4e0f99441e58f771151000",
       "upstream_sha256": "2c4cb5cba63a136ed5025e0258badd5a37c975f111dca98389c180dd7febcd80",
-      "change": "Rewrite simplified parent edges past omitted TREESAME roots while retaining first-parent secondary edges and explicit or shallow boundaries. Preserve explicitly selected positive traversal starts, implement sparse visited-commit selection and parent handling, and retain sparse linear commits during merge simplification. Select ancestor and descendant relations independently within the eligible walk, preserving raw tag anchor identity without importing unwalked history."
+      "change": "Rewrite simplified parent edges past omitted TREESAME roots while retaining first-parent secondary edges and explicit or shallow boundaries. Preserve explicitly selected positive traversal starts, implement sparse visited-commit selection and parent handling, and retain sparse linear commits during merge simplification. Select ancestor and descendant relations independently within the eligible walk, preserving raw tag anchor identity without importing unwalked history. Expose byte-preserving tree path resolution with the existing UTF-8 entry point."
     },
     {
       "path": "crates/sley-rev/src/line_log.rs",
@@ -3914,9 +3918,10 @@
     },
     {
       "path": "crates/sley-worktree/src/move_remove.rs",
-      "sha256": "3150053a55e3c7401aeca1a75078ee04f2dde000e3ca6d166736fab5f860aebc",
+      "sha256": "915a02adcb69b97eae92ac86e9efa01d7c934b4f47caafa5e0ff1d853fe3a4fa",
       "upstream_blob": "102c92da70aa7c84a0a966b213788cb63ce8c2db",
-      "upstream_sha256": "3150053a55e3c7401aeca1a75078ee04f2dde000e3ca6d166736fab5f860aebc"
+      "upstream_sha256": "3150053a55e3c7401aeca1a75078ee04f2dde000e3ca6d166736fab5f860aebc",
+      "change": "Preserve path bytes in rejected remove diagnostics."
     },
     {
       "path": "crates/sley-worktree/src/path_safety.rs",

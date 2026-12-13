@@ -1357,10 +1357,11 @@ mod command_registry_tests {
         assert!(COMMAND_REGISTRY.is_sorted_unique());
         assert_eq!(
             COMMAND_REGISTRY.names_with(NATIVE).count(),
+            // The reserved fsmonitor helper is also dispatched natively.
             if cfg!(feature = "git-compat-i18n") {
-                140
+                141
             } else {
-                139
+                140
             }
         );
         assert_eq!(COMMAND_REGISTRY.names_with(GIT_BUILTIN).count(), 149);
@@ -1384,6 +1385,7 @@ mod command_registry_tests {
                 .iter()
                 .all(|command| { command.flags.intersects(NATIVE.union(RESERVED_CORE_HELPER)) })
         );
+        assert!(COMMAND_REGISTRY.contains_with("fsmonitor--daemon", NATIVE));
         assert!(COMMAND_REGISTRY.contains_with("daemon", NATIVE));
         assert!(!COMMAND_REGISTRY.contains_with("daemon", GIT_BUILTIN));
         assert!(COMMAND_REGISTRY.contains_with("backfill", BUILTIN));

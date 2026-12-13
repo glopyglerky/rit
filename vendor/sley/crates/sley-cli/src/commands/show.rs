@@ -491,6 +491,31 @@ pub(crate) fn cmd_show(cli_session: &crate::session::CliSession, args: &[String]
 
     let mut setup_args = vec!["--default".to_string(), "HEAD".to_string()];
     setup_args.extend(options.setup_args.iter().cloned());
+    // The frontend escapes non-UTF-8 argv bytes while parsing switches. Decode
+    // only revision tree-path operands here and hand raw bytes to the resolver.
+    for spec in &mut setup_args {
+        if spec == "--" {
+            break;
+        }
+        if spec.starts_with('-') {
+            continue;
+        }
+        let bytes = crate::argv_bytes_from_string(spec);
+        if bytes == spec.as_bytes() {
+            continue;
+        }
+        if let Some((rev, path)) = sley_rev::split_rev_path_spec(spec) {
+            if rev.is_empty() {
+                continue;
+            }
+            let oid = repository.rev_parse(rev)?;
+            let tree = sley_rev::peel_to_tree(db, format, &oid)?;
+            let path = crate::argv_bytes_from_string(path);
+            let entry = sley_rev::resolve_tree_path_entry_bytes(db, format, &tree, &path)
+                .ok_or_else(|| GitError::not_found("revision tree path does not exist"))?;
+            *spec = entry.oid.to_hex();
+        }
+    }
     let setup = sley_rev::setup_revisions(
         &setup_args,
         &sley_rev::RevisionSetupContext {

@@ -28,7 +28,7 @@ pub(crate) fn cmd_rm(cli_session: &crate::session::CliSession, args: &[String]) 
                 );
                 return Err(crate::cli_exit(128));
             }
-            paths.push(PathBuf::from(arg));
+            paths.push(crate::global_options::argv_path_from_string(arg));
             continue;
         }
         match arg.as_str() {
@@ -58,7 +58,7 @@ pub(crate) fn cmd_rm(cli_session: &crate::session::CliSession, args: &[String]) 
                 let value = iter.next().ok_or_else(|| {
                     GitError::Command("--pathspec-from-file requires a value".into())
                 })?;
-                pathspec_from_file = Some(PathBuf::from(value));
+                pathspec_from_file = Some(crate::global_options::argv_path_from_string(value));
             }
             "--no-pathspec-from-file" => {}
             value if value.starts_with("--pathspec-from-file=") => {
@@ -71,7 +71,7 @@ pub(crate) fn cmd_rm(cli_session: &crate::session::CliSession, args: &[String]) 
                 let value = value.strip_prefix("--pathspec-from-file=").ok_or_else(|| {
                     GitError::Command("--pathspec-from-file requires a value".into())
                 })?;
-                pathspec_from_file = Some(PathBuf::from(value));
+                pathspec_from_file = Some(crate::global_options::argv_path_from_string(value));
             }
             value
                 if value.starts_with('-')
@@ -100,7 +100,7 @@ pub(crate) fn cmd_rm(cli_session: &crate::session::CliSession, args: &[String]) 
                     );
                     return Err(crate::cli_exit(128));
                 }
-                paths.push(PathBuf::from(value));
+                paths.push(crate::global_options::argv_path_from_string(value));
             }
         }
     }
@@ -159,7 +159,11 @@ pub(crate) fn cmd_rm(cli_session: &crate::session::CliSession, args: &[String]) 
     if !quiet {
         let mut stdout = io::stdout().lock();
         for path in result.removed {
-            if let Err(err) = writeln!(stdout, "rm '{}'", String::from_utf8_lossy(&path)) {
+            if let Err(err) = stdout
+                .write_all(b"rm '")
+                .and_then(|_| stdout.write_all(&path))
+                .and_then(|_| stdout.write_all(b"'\n"))
+            {
                 if err.kind() == io::ErrorKind::BrokenPipe {
                     std::process::exit(141);
                 }
@@ -180,7 +184,7 @@ pub(crate) fn cmd_mv(cli_session: &crate::session::CliSession, args: &[String]) 
     let mut parsing_options = true;
     for arg in args {
         if !parsing_options {
-            paths.push(PathBuf::from(arg));
+            paths.push(crate::global_options::argv_path_from_string(arg));
             continue;
         }
         match arg.as_str() {
@@ -213,7 +217,7 @@ pub(crate) fn cmd_mv(cli_session: &crate::session::CliSession, args: &[String]) 
             value if value.starts_with('-') => {
                 return Err(GitError::Command(format!("unsupported mv option {value}")));
             }
-            value => paths.push(PathBuf::from(value)),
+            value => paths.push(crate::global_options::argv_path_from_string(value)),
         }
     }
     if paths.len() < 2 {

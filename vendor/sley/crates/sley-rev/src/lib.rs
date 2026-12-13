@@ -6149,8 +6149,21 @@ pub fn resolve_tree_path_entry<R: ObjectReader>(
     tree_oid: &ObjectId,
     path: &str,
 ) -> Option<ResolvedTreePath> {
+    resolve_tree_path_entry_bytes(reader, format, tree_oid, path.as_bytes())
+}
+
+/// Resolve a Git tree path without requiring UTF-8 filenames.
+pub fn resolve_tree_path_entry_bytes<R: ObjectReader>(
+    reader: &R,
+    format: ObjectFormat,
+    tree_oid: &ObjectId,
+    path: &[u8],
+) -> Option<ResolvedTreePath> {
     let mut current = *tree_oid;
-    let components = normalize_treeish_path_components(path);
+    let components: Vec<&[u8]> = path
+        .split(|b| *b == b'/')
+        .filter(|part| !part.is_empty() && *part != b".")
+        .collect();
     if components.is_empty() {
         return Some(ResolvedTreePath {
             oid: current,
@@ -6169,7 +6182,7 @@ pub fn resolve_tree_path_entry<R: ObjectReader>(
         let mut found = None;
         for entry in TreeEntries::new(format, &object.body) {
             let entry = entry.ok()?;
-            if found.is_none() && entry.name == component.as_bytes() {
+            if found.is_none() && entry.name == *component {
                 found = Some((entry.mode, entry.oid, entry.name.into()));
             }
         }

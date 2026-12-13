@@ -2094,6 +2094,23 @@ pub(crate) fn cmd_ls_tree(cli_session: &crate::session::CliSession, args: &[Stri
                 })?;
                 oid_abbrev = (width != 0).then_some(width);
             }
+            value
+                if value.starts_with('-')
+                    && !value.starts_with("--")
+                    && value.len() > 2
+                    && value[1..].bytes().all(|flag| b"ltdrz".contains(&flag)) =>
+            {
+                for flag in value[1..].bytes() {
+                    match flag {
+                        b'l' => long = true,
+                        b't' => show_trees = true,
+                        b'd' => tree_only = true,
+                        b'r' => recursive = true,
+                        b'z' => nul = true,
+                        _ => unreachable!("ls-tree option group was checked"),
+                    }
+                }
+            }
             value if value.starts_with('-') => {
                 let option = value.trim_start_matches('-');
                 return ls_tree_usage_error(&format!("unknown option `{option}'"));

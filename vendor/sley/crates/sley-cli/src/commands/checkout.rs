@@ -43,6 +43,16 @@ impl CheckoutContext {
     }
 }
 
+fn checkout_branch_option(arg: &str) -> Option<(&str, char, &str)> {
+    let options = arg.strip_prefix('-')?;
+    let index = options.find(['b', 'B'])?;
+    let (flags, tail) = options.split_at(index);
+    flags
+        .bytes()
+        .all(|b| b"qflmt".contains(&b))
+        .then(|| (flags, tail.as_bytes()[0] as char, &tail[1..]))
+}
+
 // These clones preserve one reflog label across several independent checkout
 // branches. Removing any one moves the shared value before later branches use it.
 #[allow(clippy::redundant_clone)]
@@ -163,12 +173,12 @@ pub(crate) fn cmd_checkout(
                 let value = iter.next().ok_or_else(|| {
                     GitError::Command("checkout --pathspec-from-file requires a value".into())
                 })?;
-                pathspec_from_file = Some(PathBuf::from(value));
+                pathspec_from_file = Some(crate::global_options::argv_path_from_string(value));
             }
             "--no-pathspec-from-file" => {}
             value if value.starts_with("--pathspec-from-file=") => {
                 let value = &value["--pathspec-from-file=".len()..];
-                pathspec_from_file = Some(PathBuf::from(value));
+                pathspec_from_file = Some(crate::global_options::argv_path_from_string(value));
             }
             "--ignore-other-worktrees" => ignore_other_worktrees = true,
             "--no-ignore-other-worktrees" => ignore_other_worktrees = false,
@@ -185,46 +195,33 @@ pub(crate) fn cmd_checkout(
             "--no-track" => {
                 track = Some(crate::commands::branch::BranchTrackMode::Never);
             }
-            "-lb" => {
+            // Git groups switches before an option that consumes a value.
+            // Keep the entire suffix after b/B, including any flag-like bytes.
+            value if checkout_branch_option(value).is_some() => {
+                let (flags, option, attached) = checkout_branch_option(value).unwrap();
                 if !matches!(branch_mode, CheckoutBranchMode::Existing) {
-                    eprintln!("fatal: options '--detach' and '-b' cannot be used together");
+                    eprintln!("fatal: options '--detach' and '-{option}' cannot be used together");
                     return Err(crate::cli_exit(128));
                 }
-                create_reflog = true;
-                let branch = iter
-                    .next()
-                    .ok_or_else(|| GitError::Command("checkout -b requires a branch".into()))?;
-                branch_mode = CheckoutBranchMode::Create {
-                    branch: branch.to_string(),
-                    force: false,
-                    orphan: false,
+                quiet |= flags.contains('q');
+                force |= flags.contains('f');
+                create_reflog |= flags.contains('l');
+                path_merge |= flags.contains('m');
+                if flags.contains('t') {
+                    track = Some(crate::commands::branch::BranchTrackMode::Direct);
+                }
+                let branch = if attached.is_empty() {
+                    iter.next()
+                        .ok_or_else(|| {
+                            GitError::Command(format!("checkout -{option} requires a branch"))
+                        })?
+                        .as_str()
+                } else {
+                    attached
                 };
-            }
-            "-b" => {
-                if !matches!(branch_mode, CheckoutBranchMode::Existing) {
-                    eprintln!("fatal: options '--detach' and '-b' cannot be used together");
-                    return Err(crate::cli_exit(128));
-                }
-                let branch = iter
-                    .next()
-                    .ok_or_else(|| GitError::Command("checkout -b requires a branch".into()))?;
                 branch_mode = CheckoutBranchMode::Create {
-                    branch: branch.to_string(),
-                    force: false,
-                    orphan: false,
-                };
-            }
-            "-B" => {
-                if !matches!(branch_mode, CheckoutBranchMode::Existing) {
-                    eprintln!("fatal: options '--detach' and '-B' cannot be used together");
-                    return Err(crate::cli_exit(128));
-                }
-                let branch = iter
-                    .next()
-                    .ok_or_else(|| GitError::Command("checkout -B requires a branch".into()))?;
-                branch_mode = CheckoutBranchMode::Create {
-                    branch: branch.to_string(),
-                    force: true,
+                    branch: branch.to_owned(),
+                    force: option == 'B',
                     orphan: false,
                 };
             }
@@ -446,7 +443,9 @@ pub(crate) fn cmd_checkout(
                             context.replace_objects,
                         )
                         .is_err()
-                        && (cwd.join(value).exists()
+                        && (cwd
+                            .join(crate::global_options::argv_path_from_string(value))
+                            .exists()
                             || checkout_index_has_path(git_dir, worktree_root, cwd, format, value)?)
                     {
                         if guess {
@@ -471,7 +470,7 @@ pub(crate) fn cmd_checkout(
             let resolved_paths: Vec<PathBuf> = paths
                 .iter()
                 .map(|path| {
-                    let path = PathBuf::from(path);
+                    let path = crate::global_options::argv_path_from_string(path);
                     if path.is_absolute() {
                         path
                     } else {
@@ -576,8 +575,7 @@ pub(crate) fn cmd_checkout(
     // `git checkout -f <commit-ish>` where the target is the commit HEAD already
     // points at (the common `git checkout -f HEAD` form, e.g. the trailing step
     // of upstream's test_commit_bulk): force-restore the index and working tree
-    // to that commit without changing which branch HEAD is on, and stay silent on
-    // success — exactly git's behavior when no branch switch happens.
+    // to that commit without changing which branch HEAD is on.
     if force && matches!(branch_mode, CheckoutBranchMode::Existing) && positional.len() <= 1 {
         let target = positional.first().map(String::as_str).unwrap_or("HEAD");
         let head_commit = resolve_ref_peeled(store, "HEAD")?;
@@ -619,6 +617,12 @@ pub(crate) fn cmd_checkout(
                     )?;
                 }
                 sley_sequencer::replay::remove_branch_state(git_dir);
+                if !quiet
+                    && let Some(RefTarget::Symbolic(current)) = store.read_ref("HEAD")?
+                    && current.strip_prefix("refs/heads/") == Some(target)
+                {
+                    eprintln!("Already on '{target}'");
+                }
                 return Ok(());
             }
         }
@@ -1099,6 +1103,10 @@ pub(crate) fn cmd_checkout(
     // config or `$GIT_DIR/config.worktree` on `checkout -B`.
     let config = commands::remote::read_effective_repo_config(git_dir, cwd)?;
     let branch_ref = branch_ref_name(branch)?;
+    let already_on_branch = matches!(
+        checkout_message,
+        CheckoutMessage::Existing { announce: true, .. }
+    ) && matches!(store.read_ref("HEAD")?, Some(RefTarget::Symbolic(current)) if current == branch_ref);
     let checkout_reflog_from = checkout_reflog_from_name(store);
     if !ignore_other_worktrees
         && !matches!(
@@ -1307,14 +1315,22 @@ pub(crate) fn cmd_checkout(
             checkout_old_direct_head,
             &checkout_new_head,
         )?;
-        checkout_message.print();
+        if already_on_branch {
+            eprintln!("Already on '{branch}'");
+        } else {
+            checkout_message.print();
+        }
     }
     if checkout_message.announces() {
         checkout_show_branch_tracking(git_dir, format, branch, quiet)?;
     }
     // git's `show_local_changes`: report carried-forward worktree modifications
     // relative to the newly checked-out commit (`M\t<path>`, etc.).
-    checkout_show_local_changes(cli_session, git_dir, &checkout_new_head, quiet, force)?;
+    // A new branch at implicit HEAD keeps the current worktree in place.
+    // Explicit start points and resets still report carried changes.
+    if !positional.is_empty() || !matches!(checkout_message, CheckoutMessage::New { .. }) {
+        checkout_show_local_changes(cli_session, git_dir, &checkout_new_head, quiet, force)?;
+    }
     Ok(())
 }
 
@@ -1345,14 +1361,21 @@ fn checkout_index_has_path(
     format: ObjectFormat,
     value: &str,
 ) -> Result<bool> {
-    let absolute = if Path::new(value).is_absolute() {
-        PathBuf::from(value)
+    let path = crate::global_options::argv_path_from_string(value);
+    let absolute = if path.is_absolute() {
+        path
     } else {
-        cwd.join(value)
+        cwd.join(path)
     };
     let relative = absolute.strip_prefix(worktree_root).map_err(|_| {
         GitError::InvalidPath(format!("path {} is outside worktree", absolute.display()))
     })?;
+    #[cfg(unix)]
+    let git_path = {
+        use std::os::unix::ffi::OsStrExt;
+        relative.as_os_str().as_bytes().to_vec()
+    };
+    #[cfg(not(unix))]
     let git_path = relative.to_string_lossy().replace('\\', "/").into_bytes();
     Ok(
         sley_worktree::read_repository_index(git_dir, format)?.is_some_and(|index| {
@@ -1836,6 +1859,16 @@ fn checkout_config_remote_names(config: &GitConfig) -> Vec<String> {
     remotes
 }
 
+fn switch_create_option(arg: &str) -> Option<(&str, char, &str)> {
+    let options = arg.strip_prefix('-')?;
+    let index = options.find(['c', 'C'])?;
+    let (flags, tail) = options.split_at(index);
+    flags
+        .bytes()
+        .all(|b| b"qfmdt".contains(&b))
+        .then(|| (flags, tail.as_bytes()[0] as char, &tail[1..]))
+}
+
 pub(crate) fn cmd_switch(cli_session: &crate::session::CliSession, args: &[String]) -> Result<()> {
     // `switch --orphan <name>` clears the index and worktree of files carried
     // from the old HEAD (a twoway checkout to the empty tree), unlike
@@ -1865,11 +1898,31 @@ pub(crate) fn cmd_switch(cli_session: &crate::session::CliSession, args: &[Strin
     let mut iter = args.iter();
     while let Some(arg) = iter.next() {
         match arg.as_str() {
-            "-c" | "--create" => {
+            value if switch_create_option(value).is_some() => {
+                let (flags, option, attached) = switch_create_option(value).unwrap();
+                for flag in flags.chars() {
+                    checkout_args.push(match flag {
+                        'd' => "--detach".to_string(),
+                        _ => format!("-{flag}"),
+                    });
+                }
+                checkout_args.push(if option == 'C' { "-B" } else { "-b" }.to_string());
+                let branch = if attached.is_empty() {
+                    iter.next()
+                        .ok_or_else(|| {
+                            GitError::Command(format!("switch -{option} requires a branch"))
+                        })?
+                        .as_str()
+                } else {
+                    attached
+                };
+                checkout_args.push(branch.to_owned());
+            }
+            "--create" => {
                 checkout_args.push("-b".to_string());
                 let branch = iter
                     .next()
-                    .ok_or_else(|| GitError::Command("switch -c requires a branch".into()))?;
+                    .ok_or_else(|| GitError::Command("switch --create requires a branch".into()))?;
                 checkout_args.push(branch.to_string());
             }
             value if value.starts_with("--create=") => {
@@ -1884,7 +1937,8 @@ pub(crate) fn cmd_switch(cli_session: &crate::session::CliSession, args: &[Strin
                 );
             }
             "-d" => checkout_args.push("--detach".to_string()),
-            "-C" | "--force-create" => {
+            "--discard-changes" => checkout_args.push("-f".to_string()),
+            "--force-create" => {
                 checkout_args.push("-B".to_string());
                 let branch = iter
                     .next()
@@ -1934,7 +1988,7 @@ pub(crate) fn cmd_restore(cli_session: &crate::session::CliSession, args: &[Stri
                 );
                 return Err(crate::cli_exit(128));
             }
-            paths.push(PathBuf::from(arg));
+            paths.push(crate::global_options::argv_path_from_string(arg));
             continue;
         }
         match arg.as_str() {
@@ -2054,7 +2108,7 @@ pub(crate) fn cmd_restore(cli_session: &crate::session::CliSession, args: &[Stri
                 let value = iter.next().ok_or_else(|| {
                     GitError::Command("restore --pathspec-from-file requires a value".into())
                 })?;
-                pathspec_from_file = Some(PathBuf::from(value));
+                pathspec_from_file = Some(crate::global_options::argv_path_from_string(value));
             }
             "--no-pathspec-from-file" => {}
             value if value.starts_with("--pathspec-from-file=") => {
@@ -2067,7 +2121,7 @@ pub(crate) fn cmd_restore(cli_session: &crate::session::CliSession, args: &[Stri
                 let value = value.strip_prefix("--pathspec-from-file=").ok_or_else(|| {
                     GitError::Command("restore --pathspec-from-file requires a value".into())
                 })?;
-                pathspec_from_file = Some(PathBuf::from(value));
+                pathspec_from_file = Some(crate::global_options::argv_path_from_string(value));
             }
             value
                 if value.starts_with('-')
@@ -2096,7 +2150,7 @@ pub(crate) fn cmd_restore(cli_session: &crate::session::CliSession, args: &[Stri
                     );
                     return Err(crate::cli_exit(128));
                 }
-                paths.push(PathBuf::from(value));
+                paths.push(crate::global_options::argv_path_from_string(value));
             }
         }
     }
@@ -3108,4 +3162,28 @@ mod tests {
         write_checkout_change_summary(&mut output, &summary).expect("render checkout summary");
         assert_eq!(output, b"A\tadded\nD\tdeleted\n");
     }
+}
+
+#[test]
+fn grouped_checkout_branch_arguments() {
+    assert_eq!(checkout_branch_option("-qb"), Some(("q", 'b', "")));
+    assert_eq!(
+        checkout_branch_option("-lfBtopic"),
+        Some(("lf", 'B', "topic"))
+    );
+    assert_eq!(checkout_branch_option("-bβeta"), Some(("", 'b', "βeta")));
+    assert_eq!(checkout_branch_option("--branch"), None);
+    assert_eq!(checkout_branch_option("-xb"), None);
+    assert_eq!(checkout_branch_option("branch"), None);
+}
+
+#[test]
+fn grouped_switch_create_arguments() {
+    assert_eq!(switch_create_option("-qc"), Some(("q", 'c', "")));
+    assert_eq!(switch_create_option("-fCtopic"), Some(("f", 'C', "topic")));
+    assert_eq!(switch_create_option("-cβeta"), Some(("", 'c', "βeta")));
+    assert_eq!(switch_create_option("-cquiet"), Some(("", 'c', "quiet")));
+    assert_eq!(switch_create_option("--create"), None);
+    assert_eq!(switch_create_option("-xc"), None);
+    assert_eq!(switch_create_option("topic"), None);
 }
