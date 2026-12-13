@@ -66,3 +66,16 @@ and corrects metadata shortcuts that bypassed ancestry filtering. The added
 product regression tests are independently authored Rit code under MIT OR
 Apache-2.0. Adapted parser, engine, and command files retain their original
 Apache-2.0 source identities and notices.
+
+Additional HeddleCo/sley Apache-2.0 sources incorporated in this projection
+
+* 2c3a040128c820725ca12fe8cfc854842a381cb1 supplies pack reader, cache,
+  alternate and generation changes with their Rust tests. The Unix libc
+  dependency uses the existing dependency resolution.
+* a1e239f401e4d990e07c22377feadfcbd5d9b1af and
+  79eba4ce37c10266c8e51a159d654e16f9871f66 supply thin pack handling for
+  fetch, bundle and HTTP transports, including regression tests.
+
+The local embedding adaptation keeps native child processes in Git dispatch
+when the current executable is a multipurpose host. The original standalone
+dispatch remains available. The import inventory records provenance per file.

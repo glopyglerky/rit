@@ -19,6 +19,25 @@ pub use cancel::{
     map_cancel_io,
 };
 
+// A host can expose the native engine as "host git ...". Internal children
+// must use the same entrypoint even if the parent was launched via a symlink.
+// This is a property of the executable, never of a repository or its config.
+static EMBEDDED_GIT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Select subcommand dispatch once, at host startup, before launching Git.
+pub fn use_git_subcommand() {
+    EMBEDDED_GIT.store(true, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Build a native Git child without changing the handling of external tools.
+pub fn git_child(executable: impl AsRef<std::ffi::OsStr>) -> std::process::Command {
+    let mut child = std::process::Command::new(executable);
+    if EMBEDDED_GIT.load(std::sync::atomic::Ordering::Relaxed) {
+        child.arg("git");
+    }
+    child
+}
+
 pub const UPSTREAM_GIT_COMPAT_VERSION: &str = "2.55.0";
 
 /// Maximum symbolic-ref hops git follows while resolving one ref

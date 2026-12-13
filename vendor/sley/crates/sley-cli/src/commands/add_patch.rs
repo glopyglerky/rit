@@ -166,7 +166,7 @@ fn run_capture(args: &[&str], stdin_bytes: Option<&[u8]>) -> io::Result<Vec<u8>>
 
 /// Like [`run_capture`] but also returns whether the child exited successfully.
 fn run_capture_status(args: &[&str], stdin_bytes: Option<&[u8]>) -> io::Result<(Vec<u8>, bool)> {
-    let mut child = Command::new(self_bin())
+    let mut child = sley_core::git_child(self_bin())
         .args(args)
         .stdin(if stdin_bytes.is_some() {
             Stdio::piped()
@@ -2132,7 +2132,7 @@ fn prompt_yesno(prompt: &str, stdin: &mut impl BufRead) -> bool {
 fn apply_file_to_index(fd: &FileDiff) -> Result<()> {
     // A staged deletion: drop the path from the index entirely.
     if fd.deleted {
-        let status = Command::new(self_bin())
+        let status = sley_core::git_child(self_bin())
             .args(["update-index", "--force-remove", &fd.path])
             .stdin(Stdio::null())
             .status()
@@ -2158,7 +2158,7 @@ fn apply_file_to_index(fd: &FileDiff) -> Result<()> {
         let index_oid = current_index_oid(&fd.path);
         if let Some(oid) = index_oid {
             let mode = format!("{new_mode:o}");
-            let status = Command::new(self_bin())
+            let status = sley_core::git_child(self_bin())
                 .args(["update-index", "--cacheinfo", &mode, &oid, &fd.path])
                 .stdin(Stdio::null())
                 .status()
@@ -2178,7 +2178,7 @@ fn apply_file_to_index(fd: &FileDiff) -> Result<()> {
         && content_used
         && let Some(oid) = gitlink_selected_oid(fd, b'+', fd.new_oid.as_deref())
     {
-        let status = Command::new(self_bin())
+        let status = sley_core::git_child(self_bin())
             .args(["update-index", "--cacheinfo", "160000", oid, &fd.path])
             .stdin(Stdio::null())
             .status()
@@ -2212,7 +2212,7 @@ fn apply_file_to_index(fd: &FileDiff) -> Result<()> {
         (None, _) => fd.mode,
     };
     let mode = format!("{:o}", staged_mode);
-    let status = Command::new(self_bin())
+    let status = sley_core::git_child(self_bin())
         .args(["update-index", "--cacheinfo", &mode, &oid, &fd.path])
         .stdin(Stdio::null())
         .status()
@@ -2245,7 +2245,7 @@ fn apply_file_to_index_reverse(fd: &FileDiff) -> Result<()> {
     let base_text = String::from_utf8_lossy(&base).into_owned();
     let new_content = apply_hunks_reverse(&base_text, fd);
     if fd.added && (new_content.is_empty() || new_content == "\n") {
-        let status = Command::new(self_bin())
+        let status = sley_core::git_child(self_bin())
             .args(["update-index", "--force-remove", &fd.path])
             .stdin(Stdio::null())
             .status()
@@ -2312,7 +2312,7 @@ fn gitlink_selected_oid<'a>(
 /// `-q` must precede `--refresh` (git option-order: quiet is only armed if seen
 /// before the refresh callback fires).
 fn refresh_index(_paths: &[String]) {
-    let mut command = Command::new(self_bin());
+    let mut command = sley_core::git_child(self_bin());
     command
         .args(["update-index", "-q", "--refresh"])
         .stdin(Stdio::null())

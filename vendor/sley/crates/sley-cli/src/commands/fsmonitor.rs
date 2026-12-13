@@ -131,7 +131,11 @@ fn start_daemon(daemon: &FsmonitorDaemonSession, worktree: &Path, args: &DaemonA
     }
 
     let executable = daemon_executable()?;
-    let mut command = Command::new(executable);
+    let mut command = if env::current_exe().is_ok_and(|current| current == executable) {
+        sley_core::git_child(&executable)
+    } else {
+        Command::new(&executable)
+    };
     command
         .arg(format!("--git-dir={}", daemon.git_dir().display()))
         .arg(format!("--work-tree={}", worktree.display()))

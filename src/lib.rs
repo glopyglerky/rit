@@ -7,6 +7,7 @@ use std::{ffi::OsString, path::Path, process::ExitCode};
 
 pub mod catalog;
 mod catalog_cli;
+pub mod frontend;
 pub mod snapshot;
 mod snapshot_cli;
 
@@ -30,41 +31,9 @@ pub fn main() -> ExitCode {
             }
         };
     }
-    if basename == "rit" && raw_args.first().is_some_and(|arg| arg == "--rit-snapshot") {
-        return match snapshot_cli::run(&raw_args[1..]) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("rit snapshot: {error}");
-                ExitCode::from(128)
-            }
-        };
-    }
-    let mut args: Vec<String> = raw_args
-        .into_iter()
-        .map(sley_cli::argv_string_from_os)
-        .collect();
-    let result = if basename == "scalar" {
-        sley_cli::run_scalar(args)
-    } else {
-        if let Some(helper) = basename.strip_prefix("git-") {
-            args.insert(0, helper.to_owned());
-        }
-        sley_cli::run(args)
-    };
-    match result {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(error) => {
-            if sley_cli::cli_reported_status(&error).is_none() {
-                match &error {
-                    sley::GitError::InvalidFormat(message)
-                        if message.starts_with("fatal: ") || message.starts_with("error: ") =>
-                    {
-                        eprintln!("{message}");
-                    }
-                    _ => eprintln!("{basename}: {error}"),
-                }
-            }
-            ExitCode::from(sley_cli::cli_exit_code(&error) as u8)
-        }
-    }
+    frontend::run(basename, raw_args, |repository, name| {
+        catalog::SnapshotCatalog::open(repository)
+            .and_then(|catalog| catalog.snapshot(name))
+            .map_err(|error| sley::GitError::Command(error.to_string()))
+    })
 }

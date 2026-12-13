@@ -2,7 +2,7 @@
 
 use std::io::{self, BufRead, Read, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant};
@@ -230,7 +230,7 @@ fn daemon_started(buf: &[u8]) -> bool {
 #[cfg(unix)]
 fn spawn_daemon(socket: &Path) -> Result<()> {
     let exe = std::env::current_exe().map_err(GitError::from)?;
-    let mut command = Command::new(exe);
+    let mut command = sley_core::git_child(exe);
     command
         .arg("credential-cache--daemon")
         .arg(socket)

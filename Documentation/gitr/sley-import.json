@@ -8,10 +8,16 @@
   "files": [
     {
       "path": "Cargo.lock",
-      "sha256": "5267787d3cd6459b549c1f9166c18b898a173adbc9c822914f75ca68ec2565bb",
+      "sha256": "73d4caceb3a203c381f8da43a9d62b40eb21a126fb26c2a05a2e8a75e6d7ca2c",
       "upstream_blob": "3e9778531c3a9381c62c4bc4e7a92293a8b7ce1a",
       "upstream_sha256": "3063bb16b75c80f6786c8f03d83fcf0a125388ab6acc6aabbee3ed599deb33ae",
-      "change": "Add the archive integration test dependency on existing Rust flate2. Add the existing locked Rustix 1.1.5 process API to the remote crate without changing dependency versions."
+      "change": "Add the archive integration test dependency on existing Rust flate2. Add the existing locked Rustix 1.1.5 process API to the remote crate without changing dependency versions. Import selected pack reader and storage updates using the existing dependency resolution.",
+      "overlays": [
+        {
+          "revision": "2c3a040128c820725ca12fe8cfc854842a381cb1",
+          "blob": "39f632ac160686465287e825e962520d73cf468d"
+        }
+      ]
     },
     {
       "path": "Cargo.toml",
@@ -38,8 +44,8 @@
     },
     {
       "path": "NOTICE.md",
-      "sha256": "7885dc762c894d4a57e3afaf27ffdff8086d6e3eb8ab01402a30dd6b5c0656b5",
-      "origin": "Gitr import provenance notice, authored for this integration. Record the project rename to Rit and the retained test-setting compatibility alias. Record the scoped positive-tip and sparse-history adaptations and their test provenance. Record the scoped ancestry parser, traversal, export-mark, and regression-test adaptations."
+      "sha256": "12659c9b1f79a92804b9e9274bf85679db4b5bfc35e913ad6d57161d96c9417e",
+      "origin": "Gitr import provenance notice, authored for this integration. Record the project rename to Rit and the retained test-setting compatibility alias. Record the scoped positive-tip and sparse-history adaptations and their test provenance. Record the scoped ancestry parser, traversal, export-mark, and regression-test adaptations. Record the selected Sley pack and fetch commits and the Git child dispatch adaptation."
     },
     {
       "path": "PARITY.md",
@@ -244,15 +250,17 @@
     },
     {
       "path": "crates/sley-cli/src/commands/add_interactive.rs",
-      "sha256": "6f010ad29b80662292390a913974051e31dd67b63485d77f2885f215543211b7",
+      "sha256": "02313a7198d70f5597725a35c4fcf0ea51b9707408f64826a8dfb234e45f5817",
       "upstream_blob": "ebdb8a792680271cd55cec853348743ebfdf5153",
-      "upstream_sha256": "6f010ad29b80662292390a913974051e31dd67b63485d77f2885f215543211b7"
+      "upstream_sha256": "6f010ad29b80662292390a913974051e31dd67b63485d77f2885f215543211b7",
+      "change": "Preserve the embedded native Git child command and existing local adaptations."
     },
     {
       "path": "crates/sley-cli/src/commands/add_patch.rs",
-      "sha256": "3fdbeb9862801ff3a8cf7d41e6c9412e9f0adcb37dc82e54fa74a08822873fac",
+      "sha256": "5cc95af84d6beec0727e2426eaca6067e7c0c74646473f73b5475adb11956cf9",
       "upstream_blob": "65994b539997e7875b1671e4833890be410199d9",
-      "upstream_sha256": "3fdbeb9862801ff3a8cf7d41e6c9412e9f0adcb37dc82e54fa74a08822873fac"
+      "upstream_sha256": "3fdbeb9862801ff3a8cf7d41e6c9412e9f0adcb37dc82e54fa74a08822873fac",
+      "change": "Preserve the embedded native Git child command and existing local adaptations."
     },
     {
       "path": "crates/sley-cli/src/commands/alias.rs",
@@ -292,9 +300,10 @@
     },
     {
       "path": "crates/sley-cli/src/commands/bisect.rs",
-      "sha256": "355af1728df5ec8792f1b69273f7dbdc1360b8710bc7c5bbdbab23ecb25f2ece",
+      "sha256": "ca3098341b2cfd7ba30df1df2f4833aae4c56dad655b59d95b24b5d1274e228b",
       "upstream_blob": "1ac664aaee18b84c1a78cf0e55ca0458d2768cab",
-      "upstream_sha256": "355af1728df5ec8792f1b69273f7dbdc1360b8710bc7c5bbdbab23ecb25f2ece"
+      "upstream_sha256": "355af1728df5ec8792f1b69273f7dbdc1360b8710bc7c5bbdbab23ecb25f2ece",
+      "change": "Preserve the embedded native Git child command and existing local adaptations."
     },
     {
       "path": "crates/sley-cli/src/commands/blame.rs",
@@ -431,9 +440,10 @@
     },
     {
       "path": "crates/sley-cli/src/commands/daemon.rs",
-      "sha256": "407b9e08d93daa3b0ba131a3631173c0518c10b2bc8d45de0f1215fd6fdf2466",
+      "sha256": "db7c07b342b0f03f34f2d077696956a2b4b8b4d817ea45182f2a76f62ce30d61",
       "upstream_blob": "a0b5081854f246a3bd50e7435e4bea5345ec2e36",
-      "upstream_sha256": "407b9e08d93daa3b0ba131a3631173c0518c10b2bc8d45de0f1215fd6fdf2466"
+      "upstream_sha256": "407b9e08d93daa3b0ba131a3631173c0518c10b2bc8d45de0f1215fd6fdf2466",
+      "change": "Preserve the embedded native Git child command and existing local adaptations."
     },
     {
       "path": "crates/sley-cli/src/commands/describe.rs",
@@ -529,9 +539,10 @@
     },
     {
       "path": "crates/sley-cli/src/commands/for_each_repo.rs",
-      "sha256": "06c4d51a319f4529041aeae92c6c21f68b5101c51d136035049ddae834352701",
+      "sha256": "842bcad1af13fe683f83594fadfbb9024f9608a45b3b6b635d12ceab5730e0a7",
       "upstream_blob": "89d029bdff48f288061b6af0eb4843a1820703fd",
-      "upstream_sha256": "06c4d51a319f4529041aeae92c6c21f68b5101c51d136035049ddae834352701"
+      "upstream_sha256": "06c4d51a319f4529041aeae92c6c21f68b5101c51d136035049ddae834352701",
+      "change": "Preserve the embedded native Git child command and existing local adaptations."
     },
     {
       "path": "crates/sley-cli/src/commands/format_patch.rs",
@@ -547,9 +558,10 @@
     },
     {
       "path": "crates/sley-cli/src/commands/fsmonitor.rs",
-      "sha256": "5dc5ca69f58414556c8bb5490f5bd876a20fb6ca40985dc5f59b5bb2c2d9cb14",
+      "sha256": "f5fab11c09c82422f18430153acb6c3f557bcb834ce09a8fa6996190cbbd492f",
       "upstream_blob": "59e4fe5825d4ec36836a612379c7e98e0b4ea2af",
-      "upstream_sha256": "5dc5ca69f58414556c8bb5490f5bd876a20fb6ca40985dc5f59b5bb2c2d9cb14"
+      "upstream_sha256": "5dc5ca69f58414556c8bb5490f5bd876a20fb6ca40985dc5f59b5bb2c2d9cb14",
+      "change": "Preserve the embedded native Git child command and existing local adaptations."
     },
     {
       "path": "crates/sley-cli/src/commands/grep.rs",
@@ -742,10 +754,10 @@
     },
     {
       "path": "crates/sley-cli/src/commands/plumbing/add.rs",
-      "sha256": "7aab02a6d0c0bf0e3d9e296d3b1f6fc243390efe171b43f8c4594ecb6d9d6575",
+      "sha256": "394cbd3932a5ab9786cb7a0ab96dfb21ad798c0989e0fc5448a53ab930b042a3",
       "upstream_blob": "fbad5b1cb4d3162924b98992ebc944113c661f5b",
       "upstream_sha256": "d98654bcb1e632df9b2a56a6bd32aed6716f957b11b27c0a0b8969daead76356",
-      "change": "Retain raw index and worktree filename bytes throughout staging."
+      "change": "Retain raw index and worktree filename bytes throughout staging. Preserve the embedded native Git child command and existing local adaptations."
     },
     {
       "path": "crates/sley-cli/src/commands/plumbing/apply.rs",
@@ -889,9 +901,10 @@
     },
     {
       "path": "crates/sley-cli/src/commands/remote/clone.rs",
-      "sha256": "8317bb49ab4fef6cf2da18dac665e236390e199f41ff5567bd08fa829c074dbf",
+      "sha256": "f57b2318cbe6ae200da7888db9a4906b1457ea8929e9055bd2390bc443c01cbe",
       "upstream_blob": "ce5b5211b3e835b1fd2f629ee5c91f0492b2dfe0",
-      "upstream_sha256": "8317bb49ab4fef6cf2da18dac665e236390e199f41ff5567bd08fa829c074dbf"
+      "upstream_sha256": "8317bb49ab4fef6cf2da18dac665e236390e199f41ff5567bd08fa829c074dbf",
+      "change": "Preserve the embedded native Git child command and existing local adaptations."
     },
     {
       "path": "crates/sley-cli/src/commands/remote/config.rs",
@@ -907,9 +920,10 @@
     },
     {
       "path": "crates/sley-cli/src/commands/remote/helper.rs",
-      "sha256": "20d861b063ae69b8d76563eefd1375b80b94cea9513b5d5fd4bb4a2413e2219f",
+      "sha256": "67ce95709769a1ea010b2cc5b80f6995d2ef25e5c3deabe74f47f1980f1238e6",
       "upstream_blob": "ea5c1624d4d7cb24748bab3b98dec7fca7ecb6fc",
-      "upstream_sha256": "20d861b063ae69b8d76563eefd1375b80b94cea9513b5d5fd4bb4a2413e2219f"
+      "upstream_sha256": "20d861b063ae69b8d76563eefd1375b80b94cea9513b5d5fd4bb4a2413e2219f",
+      "change": "Preserve the embedded native Git child command and existing local adaptations."
     },
     {
       "path": "crates/sley-cli/src/commands/remote/http_backend.rs",
@@ -937,9 +951,10 @@
     },
     {
       "path": "crates/sley-cli/src/commands/remote/pack.rs",
-      "sha256": "d49d668eec48eea53c50a8d4063b4951c0a8924e4586da1b6a3b01ae679ea365",
+      "sha256": "7be63e690cb2bedb72f90d6d488cde9e318c7f57fb38a00ab7d7c19e03896f67",
       "upstream_blob": "43dd71c2f613b7af36ef3f2fd00d58fd1e78d346",
-      "upstream_sha256": "d49d668eec48eea53c50a8d4063b4951c0a8924e4586da1b6a3b01ae679ea365"
+      "upstream_sha256": "d49d668eec48eea53c50a8d4063b4951c0a8924e4586da1b6a3b01ae679ea365",
+      "change": "Preserve the embedded native Git child command and existing local adaptations."
     },
     {
       "path": "crates/sley-cli/src/commands/remote/remote_curl.rs",
@@ -1017,9 +1032,10 @@
     },
     {
       "path": "crates/sley-cli/src/commands/stash.rs",
-      "sha256": "9e268d6c3d1864e69114d8c6ad625182955fb4a2e9399b358b25c6cf33724303",
+      "sha256": "aa884d6e7fc47b8f7458ad9884e2a017b6b87cc0993af9544be5bdd0fcf5fb1f",
       "upstream_blob": "1f231a96e58883f496b729e8d29b35e696073992",
-      "upstream_sha256": "9e268d6c3d1864e69114d8c6ad625182955fb4a2e9399b358b25c6cf33724303"
+      "upstream_sha256": "9e268d6c3d1864e69114d8c6ad625182955fb4a2e9399b358b25c6cf33724303",
+      "change": "Preserve the embedded native Git child command and existing local adaptations."
     },
     {
       "path": "crates/sley-cli/src/commands/stash_options.rs",
@@ -1041,9 +1057,10 @@
     },
     {
       "path": "crates/sley-cli/src/commands/submodule.rs",
-      "sha256": "06b6e916bc2d473ca376faea63ea66c39507ec01a95293471c2c2b7b18627438",
+      "sha256": "e16350fc0019ecd9074ef415ab922f83af56d3071d9ea0cadd74e9189dbbc9f6",
       "upstream_blob": "b4171ce45f7e0de915c6be12c166d457ef73671e",
-      "upstream_sha256": "06b6e916bc2d473ca376faea63ea66c39507ec01a95293471c2c2b7b18627438"
+      "upstream_sha256": "06b6e916bc2d473ca376faea63ea66c39507ec01a95293471c2c2b7b18627438",
+      "change": "Preserve the embedded native Git child command and existing local adaptations."
     },
     {
       "path": "crates/sley-cli/src/commands/submodule_options.rs",
@@ -1604,9 +1621,16 @@
     },
     {
       "path": "crates/sley-cli/tests/maintenance.rs",
-      "sha256": "f56a6a7134e172754c5c00812e2a35b6af8e31db2dbc08250830a07225a49690",
+      "sha256": "9f0ea3070da3975c6994574d29663714e2c0d28bb5d5321c3fe957f583462e34",
       "upstream_blob": "80a42d13bf8fff93a1a1a3bcdaf5f49b32ccfa3e",
-      "upstream_sha256": "f56a6a7134e172754c5c00812e2a35b6af8e31db2dbc08250830a07225a49690"
+      "upstream_sha256": "f56a6a7134e172754c5c00812e2a35b6af8e31db2dbc08250830a07225a49690",
+      "overlays": [
+        {
+          "revision": "2c3a040128c820725ca12fe8cfc854842a381cb1",
+          "blob": "0541a403c2a0251c98c8000f5761867ed4a54b4e"
+        }
+      ],
+      "change": "Import selected pack reader and storage updates using the existing dependency resolution."
     },
     {
       "path": "crates/sley-cli/tests/merge.rs",
@@ -2076,9 +2100,10 @@
     },
     {
       "path": "crates/sley-core/src/lib.rs",
-      "sha256": "2b74e264f3bdf7f255bfc09be1768521d0f3e511c9e2a479efb853efcc1c1e90",
+      "sha256": "0b7fe181ae1934a19d7ce5e0c4f330161cbc8cdf5a7b6a456dbaa0df1f3eb48c",
       "upstream_blob": "14645b86b9b4841ec0f621d31f032412c97539bd",
-      "upstream_sha256": "2b74e264f3bdf7f255bfc09be1768521d0f3e511c9e2a479efb853efcc1c1e90"
+      "upstream_sha256": "2b74e264f3bdf7f255bfc09be1768521d0f3e511c9e2a479efb853efcc1c1e90",
+      "change": "Preserve the embedded native Git child command and existing local adaptations."
     },
     {
       "path": "crates/sley-core/src/namespace.rs",
@@ -2378,9 +2403,10 @@
     },
     {
       "path": "crates/sley-gc/src/maintenance.rs",
-      "sha256": "af7f65cd0ed6713ae497425a3029f4f02bc5bccb1763e9b258d3dd3ae5e58a22",
+      "sha256": "53074afc69d2d66915c757deaf8260902119f4b574ea09f9a07eca8fc6efdde2",
       "upstream_blob": "38e9708bb165bc61993badec1a880b9eaafcf85c",
-      "upstream_sha256": "af7f65cd0ed6713ae497425a3029f4f02bc5bccb1763e9b258d3dd3ae5e58a22"
+      "upstream_sha256": "af7f65cd0ed6713ae497425a3029f4f02bc5bccb1763e9b258d3dd3ae5e58a22",
+      "change": "Preserve the embedded native Git child command and existing local adaptations."
     },
     {
       "path": "crates/sley-gc/src/midx.rs",
@@ -2565,9 +2591,29 @@
     },
     {
       "path": "crates/sley-odb/Cargo.toml",
-      "sha256": "273051f735178f2a6d1b84f48f58b11f71123ced75cecd7e312166279d818f00",
+      "sha256": "4c720f67d2405939fd420a95f7d0c24ab3d333a06b78e785348c61a8feadfad1",
       "upstream_blob": "eca7287409e6ead0205198514f044ea563578368",
-      "upstream_sha256": "273051f735178f2a6d1b84f48f58b11f71123ced75cecd7e312166279d818f00"
+      "upstream_sha256": "273051f735178f2a6d1b84f48f58b11f71123ced75cecd7e312166279d818f00",
+      "overlays": [
+        {
+          "revision": "2c3a040128c820725ca12fe8cfc854842a381cb1",
+          "blob": "f5f3946b46103b5e3e7eaafa718ec26b67eefcc7"
+        }
+      ],
+      "change": "Import selected pack reader and storage updates using the existing dependency resolution."
+    },
+    {
+      "path": "crates/sley-odb/src/alternates.rs",
+      "upstream_blob": "0225d185b8b7f52b3b2bba368bf0fd91dc1c5c0c",
+      "upstream_sha256": "1615aa8632291595c4a643f2461d3aa94798017723449619dd3bbcaafd1418b4",
+      "upstream_revision": "2c3a040128c820725ca12fe8cfc854842a381cb1",
+      "sha256": "1615aa8632291595c4a643f2461d3aa94798017723449619dd3bbcaafd1418b4",
+      "overlays": [
+        {
+          "revision": "2c3a040128c820725ca12fe8cfc854842a381cb1",
+          "blob": "0225d185b8b7f52b3b2bba368bf0fd91dc1c5c0c"
+        }
+      ]
     },
     {
       "path": "crates/sley-odb/src/gc.rs",
@@ -2577,15 +2623,41 @@
     },
     {
       "path": "crates/sley-odb/src/install.rs",
-      "sha256": "999af01bc05a4669a185f23320d5cdf2acae6293664bf29c9b4c3e1bb8f946d2",
+      "sha256": "b04e6425520e6fd85b3983d9bc781dd66bee88a87aeb04533e139ca30bb56eeb",
       "upstream_blob": "26037775d4226fccafa57f172a21d4aff4ecd8c6",
-      "upstream_sha256": "999af01bc05a4669a185f23320d5cdf2acae6293664bf29c9b4c3e1bb8f946d2"
+      "upstream_sha256": "999af01bc05a4669a185f23320d5cdf2acae6293664bf29c9b4c3e1bb8f946d2",
+      "overlays": [
+        {
+          "revision": "a1e239f401e4d990e07c22377feadfcbd5d9b1af",
+          "blob": "d528304bf22689c79ab7d8e2d22618a9bd7b7d8d"
+        },
+        {
+          "revision": "79eba4ce37c10266c8e51a159d654e16f9871f66",
+          "blob": "bda73287a7b16eeee95cb75f19d3ad9bb91e0e44"
+        }
+      ],
+      "change": "Apply upstream thin pack transport and installation fixes."
     },
     {
       "path": "crates/sley-odb/src/lib.rs",
-      "sha256": "e4d3ad9d76f9186cf40022d71cfcf4d5ea23c275d49a6c887b2f6aa22c74300a",
+      "sha256": "cac224c2b73cf0efe14de7a2b38e941dd55337bde279502bf59e12d1252064a5",
       "upstream_blob": "db63065810e9e43d396c9e7565621d222d6673dd",
-      "upstream_sha256": "e4d3ad9d76f9186cf40022d71cfcf4d5ea23c275d49a6c887b2f6aa22c74300a"
+      "upstream_sha256": "e4d3ad9d76f9186cf40022d71cfcf4d5ea23c275d49a6c887b2f6aa22c74300a",
+      "overlays": [
+        {
+          "revision": "2c3a040128c820725ca12fe8cfc854842a381cb1",
+          "blob": "cd3c9316cfde60baa130642bc1c7c97b537baea6"
+        },
+        {
+          "revision": "a1e239f401e4d990e07c22377feadfcbd5d9b1af",
+          "blob": "10e8851e179dd045298581ff9830222241e0eb57"
+        },
+        {
+          "revision": "79eba4ce37c10266c8e51a159d654e16f9871f66",
+          "blob": "103b874201259362b08b42ce72bbc3baf98180d6"
+        }
+      ],
+      "change": "Import selected pack reader and storage updates using the existing dependency resolution. Apply upstream thin pack transport and installation fixes. Preserve the embedded native Git child command and existing local adaptations."
     },
     {
       "path": "crates/sley-odb/src/loose.rs",
@@ -2601,34 +2673,98 @@
     },
     {
       "path": "crates/sley-odb/src/pack.rs",
-      "sha256": "04ab08d11dd17ea9a723f210a460ccf170a261f9c38cedf9eab6960c4b70aa42",
+      "sha256": "4547263ab733ef860f45920c8e3d8b85e90db35b806801a3600d3dfa31839c61",
       "upstream_blob": "5ae8287ca10df0cf37f33716b324fae1756eb66e",
-      "upstream_sha256": "04ab08d11dd17ea9a723f210a460ccf170a261f9c38cedf9eab6960c4b70aa42"
+      "upstream_sha256": "04ab08d11dd17ea9a723f210a460ccf170a261f9c38cedf9eab6960c4b70aa42",
+      "overlays": [
+        {
+          "revision": "2c3a040128c820725ca12fe8cfc854842a381cb1",
+          "blob": "f337b426d89abd76c20846dfcd18b999fa1a7475"
+        }
+      ],
+      "change": "Import selected pack reader and storage updates using the existing dependency resolution."
     },
     {
       "path": "crates/sley-odb/src/reachability.rs",
-      "sha256": "eb14b815ebe2439e6bcc6c62a5ed837009e46774bc8a65f47837269973c946d3",
+      "sha256": "bb42b2e0590c6037ab5c3f2da7ea40da122ebcf3512d6b1c9fa408954eac49e1",
       "upstream_blob": "7395ed55a86a434ec081ee2e74c63f8c2cb018f6",
-      "upstream_sha256": "eb14b815ebe2439e6bcc6c62a5ed837009e46774bc8a65f47837269973c946d3"
+      "upstream_sha256": "eb14b815ebe2439e6bcc6c62a5ed837009e46774bc8a65f47837269973c946d3",
+      "overlays": [
+        {
+          "revision": "2c3a040128c820725ca12fe8cfc854842a381cb1",
+          "blob": "930b41060af9d01a3fa53e22b77ffa7bac376867"
+        },
+        {
+          "revision": "a1e239f401e4d990e07c22377feadfcbd5d9b1af",
+          "blob": "935751bc7aee9f01f51c2fcdc44429cc90dc72a1"
+        }
+      ],
+      "change": "Import selected pack reader and storage updates using the existing dependency resolution. Apply upstream thin pack transport and installation fixes. Preserve the embedded native Git child command and existing local adaptations."
     },
     {
       "path": "crates/sley-odb/src/read.rs",
-      "sha256": "16dd99c223cff941212de5dbf04ed7fe031d5cd6b7c0ace03338f9eb653309e1",
+      "sha256": "c32c5de5e3fa14959871c84aff0d680e0fa58a3b21ddbdd0799b3e373166a7bc",
       "upstream_blob": "101d562ba32c7d8cbb7b624001a9d775f8c3bacf",
-      "upstream_sha256": "16dd99c223cff941212de5dbf04ed7fe031d5cd6b7c0ace03338f9eb653309e1"
+      "upstream_sha256": "16dd99c223cff941212de5dbf04ed7fe031d5cd6b7c0ace03338f9eb653309e1",
+      "overlays": [
+        {
+          "revision": "2c3a040128c820725ca12fe8cfc854842a381cb1",
+          "blob": "3d5aa7edd93ccd9e25aaa83947ec4e488cbe2c06"
+        }
+      ],
+      "change": "Import selected pack reader and storage updates using the existing dependency resolution."
     },
     {
       "path": "crates/sley-odb/src/registry.rs",
-      "sha256": "cba92427ef85cc71419bec566e47470f0e224e196c1f65dec584a1ea23749526",
+      "sha256": "8b8b1189e01698888a02c4b299fb9edd21ad033a2b33883a2cb366e52f1aa6f9",
       "upstream_blob": "ac870a3dc6d6de3fe59b4e2426773981bffa8a43",
-      "upstream_sha256": "cba92427ef85cc71419bec566e47470f0e224e196c1f65dec584a1ea23749526"
+      "upstream_sha256": "cba92427ef85cc71419bec566e47470f0e224e196c1f65dec584a1ea23749526",
+      "overlays": [
+        {
+          "revision": "2c3a040128c820725ca12fe8cfc854842a381cb1",
+          "blob": "7e8c777a6bb7d57c03276c509f2d6ade02ff4815"
+        }
+      ],
+      "change": "Import selected pack reader and storage updates using the existing dependency resolution."
+    },
+    {
+      "path": "crates/sley-odb/src/registry/cache_budget_tests.rs",
+      "upstream_blob": "95abacf37d6da0a2a480cc8bb44504ca507b5edc",
+      "upstream_sha256": "11c6776195e402c14aaf17141d78fbf2dabe9c7ae9fa730bc072fbf476a6dae1",
+      "upstream_revision": "2c3a040128c820725ca12fe8cfc854842a381cb1",
+      "sha256": "11c6776195e402c14aaf17141d78fbf2dabe9c7ae9fa730bc072fbf476a6dae1",
+      "overlays": [
+        {
+          "revision": "2c3a040128c820725ca12fe8cfc854842a381cb1",
+          "blob": "95abacf37d6da0a2a480cc8bb44504ca507b5edc"
+        }
+      ]
     },
     {
       "path": "crates/sley-odb/src/repack.rs",
-      "sha256": "4750f74c8ed3889b1b06e532172f93e90f2b032098a721aa7bf64b314178e9f4",
+      "sha256": "a30db266f268d4c307ea3760d3b2e8adb00696ee1c6012f2c63868e111f3ef44",
       "upstream_blob": "622afbe96d4ce16f875b9434fffc36f78a3de53a",
       "upstream_sha256": "f2c294957ef9caca37caf5ee915e004bbac246cc3fb3eba7fd1e2f5e0de83771",
-      "change": "Reject missing required descendants before destructive repack/pruning; add SHA-1/SHA-256 regressions."
+      "change": "Reject missing required descendants before destructive repack/pruning; add SHA-1/SHA-256 regressions. Import selected pack reader and storage updates using the existing dependency resolution. Preserve the embedded native Git child command and existing local adaptations.",
+      "overlays": [
+        {
+          "revision": "2c3a040128c820725ca12fe8cfc854842a381cb1",
+          "blob": "934c5bc407f00aac22c04f8f657b711fa413a747"
+        }
+      ]
+    },
+    {
+      "path": "crates/sley-odb/tests/alternate_traversal.rs",
+      "upstream_blob": "9f9d93e30482689fdcef7ab6db46558f262885e2",
+      "upstream_sha256": "c2affdeffa2fd2b797f7d8b9dd37626a58db02f36135e3ecf5e663bc4bb9aa88",
+      "upstream_revision": "2c3a040128c820725ca12fe8cfc854842a381cb1",
+      "sha256": "c2affdeffa2fd2b797f7d8b9dd37626a58db02f36135e3ecf5e663bc4bb9aa88",
+      "overlays": [
+        {
+          "revision": "2c3a040128c820725ca12fe8cfc854842a381cb1",
+          "blob": "9f9d93e30482689fdcef7ab6db46558f262885e2"
+        }
+      ]
     },
     {
       "path": "crates/sley-odb/tests/deep_chain.rs",
@@ -2637,10 +2773,36 @@
       "upstream_sha256": "1e47254e9f71728053c196ff4c49cbd9a10355c245fa2ddcb6b016d408daf2ef"
     },
     {
+      "path": "crates/sley-odb/tests/pack_generation.rs",
+      "upstream_blob": "cd627e37b3e1ca021353db390051d73079b2a0b8",
+      "upstream_sha256": "45b700c0ae3ad62e17adfd14a1d5c49ef3c8031c0a12be3be5d1921019b16eb6",
+      "upstream_revision": "2c3a040128c820725ca12fe8cfc854842a381cb1",
+      "sha256": "45b700c0ae3ad62e17adfd14a1d5c49ef3c8031c0a12be3be5d1921019b16eb6",
+      "overlays": [
+        {
+          "revision": "2c3a040128c820725ca12fe8cfc854842a381cb1",
+          "blob": "cd627e37b3e1ca021353db390051d73079b2a0b8"
+        }
+      ]
+    },
+    {
       "path": "crates/sley-odb/tests/support/deep_chain.rs",
       "sha256": "d8c1e323b747cda6c1ddd1322ee738546c2733bb8077e2025e2bcf59e2358c1b",
       "upstream_blob": "3d8ecd6c5e72cdb797bd2828eb8990752b4f09c6",
       "upstream_sha256": "d8c1e323b747cda6c1ddd1322ee738546c2733bb8077e2025e2bcf59e2358c1b"
+    },
+    {
+      "path": "crates/sley-odb/tests/support/stderr.rs",
+      "upstream_blob": "f8491eff2f9c47a28f10012907092f2e5a5e4593",
+      "upstream_sha256": "52a783b6cf15154d82dda6c1c001cc0b302018fe2620b32b7db731a73e53348b",
+      "upstream_revision": "2c3a040128c820725ca12fe8cfc854842a381cb1",
+      "sha256": "52a783b6cf15154d82dda6c1c001cc0b302018fe2620b32b7db731a73e53348b",
+      "overlays": [
+        {
+          "revision": "2c3a040128c820725ca12fe8cfc854842a381cb1",
+          "blob": "f8491eff2f9c47a28f10012907092f2e5a5e4593"
+        }
+      ]
     },
     {
       "path": "crates/sley-options/Cargo.toml",
@@ -2668,9 +2830,16 @@
     },
     {
       "path": "crates/sley-pack/src/bounded_read.rs",
-      "sha256": "4e6bdd12ea1030e3a2d08bfda69aafc4ee6fe37a0f9a3b23e7fb795a3d35f149",
+      "sha256": "3f9a1ba0a21ef1e1043d699a77001a7a4f5281325aa0fa22997ed1bce23e3594",
       "upstream_blob": "0c9131b8ab2eabdf58cc09d4b08e97bf14c60ffd",
-      "upstream_sha256": "4e6bdd12ea1030e3a2d08bfda69aafc4ee6fe37a0f9a3b23e7fb795a3d35f149"
+      "upstream_sha256": "4e6bdd12ea1030e3a2d08bfda69aafc4ee6fe37a0f9a3b23e7fb795a3d35f149",
+      "overlays": [
+        {
+          "revision": "2c3a040128c820725ca12fe8cfc854842a381cb1",
+          "blob": "75737ee5ed8088414e28da6d72ad4bda6ab9e979"
+        }
+      ],
+      "change": "Import selected pack reader and storage updates using the existing dependency resolution."
     },
     {
       "path": "crates/sley-pack/src/chain.rs",
@@ -2722,9 +2891,16 @@
     },
     {
       "path": "crates/sley-pack/src/read.rs",
-      "sha256": "e49aeacfee3b389a41077f35ea57b516d84d4a4eec39d6b246a5cf2ce29ee479",
+      "sha256": "ea78d4003852ab683d9408e3f9341cddd9bce43f24fec5aea17162fc2a7aebe9",
       "upstream_blob": "cdfd6c6b43bc2bdeb4d04bf9115a49d12126ced7",
-      "upstream_sha256": "e49aeacfee3b389a41077f35ea57b516d84d4a4eec39d6b246a5cf2ce29ee479"
+      "upstream_sha256": "e49aeacfee3b389a41077f35ea57b516d84d4a4eec39d6b246a5cf2ce29ee479",
+      "overlays": [
+        {
+          "revision": "2c3a040128c820725ca12fe8cfc854842a381cb1",
+          "blob": "1d16ee46e82966b4b6416a84da44f7c9c424451d"
+        }
+      ],
+      "change": "Import selected pack reader and storage updates using the existing dependency resolution."
     },
     {
       "path": "crates/sley-pack/src/scan.rs",
@@ -3062,9 +3238,20 @@
     },
     {
       "path": "crates/sley-remote/src/fetch.rs",
-      "sha256": "ab4b415a0cf9647856d45e6ea84950ce42f7c78cdd559ddfd2382fda51674e9a",
+      "sha256": "f7ebd31692acc82877b36ee91bdc5f1518fa2a3e0dec38f816560fb9b9ad21c8",
       "upstream_blob": "f1ad052b2a70c4f21d5a8b513b0513daa8e6617c",
-      "upstream_sha256": "ab4b415a0cf9647856d45e6ea84950ce42f7c78cdd559ddfd2382fda51674e9a"
+      "upstream_sha256": "ab4b415a0cf9647856d45e6ea84950ce42f7c78cdd559ddfd2382fda51674e9a",
+      "overlays": [
+        {
+          "revision": "a1e239f401e4d990e07c22377feadfcbd5d9b1af",
+          "blob": "aa8ec2c64b44bbc9dcc08f7394771824c00f0e86"
+        },
+        {
+          "revision": "79eba4ce37c10266c8e51a159d654e16f9871f66",
+          "blob": "51cfd8a7e0773b6a6a2c288e1919eaa8367a0908"
+        }
+      ],
+      "change": "Apply upstream thin pack transport and installation fixes."
     },
     {
       "path": "crates/sley-remote/src/filter.rs",
@@ -3094,9 +3281,29 @@
     },
     {
       "path": "crates/sley-remote/src/http.rs",
-      "sha256": "5adbcae66c03d829e81323ab9a0ba6b222ab031156b94d93a88fed207c79773e",
+      "sha256": "e381cf3512d4b7dc82c41682f0588c06f0c7aa23473fef2d6ae8d2a62b10bc64",
       "upstream_blob": "6600ed9b2689641abc9ae763b81a53baa8ff1150",
-      "upstream_sha256": "5adbcae66c03d829e81323ab9a0ba6b222ab031156b94d93a88fed207c79773e"
+      "upstream_sha256": "5adbcae66c03d829e81323ab9a0ba6b222ab031156b94d93a88fed207c79773e",
+      "overlays": [
+        {
+          "revision": "79eba4ce37c10266c8e51a159d654e16f9871f66",
+          "blob": "a07b7484c013c3a8423f7544cbd54ad0eb19053e"
+        }
+      ],
+      "change": "Apply upstream thin pack transport and installation fixes."
+    },
+    {
+      "path": "crates/sley-remote/src/http/tests/thin_pack_tests.rs",
+      "upstream_blob": "71454b61c24c071c9ab18e55e0664b116f95a605",
+      "upstream_sha256": "ac6d38bc76589a0fe89b983c8ce1387208fd953d0ef8bb26aa24e3ed6d4ac0de",
+      "upstream_revision": "79eba4ce37c10266c8e51a159d654e16f9871f66",
+      "sha256": "ac6d38bc76589a0fe89b983c8ce1387208fd953d0ef8bb26aa24e3ed6d4ac0de",
+      "overlays": [
+        {
+          "revision": "79eba4ce37c10266c8e51a159d654e16f9871f66",
+          "blob": "71454b61c24c071c9ab18e55e0664b116f95a605"
+        }
+      ]
     },
     {
       "path": "crates/sley-remote/src/http_backend.rs",
@@ -3125,9 +3332,16 @@
     },
     {
       "path": "crates/sley-remote/src/local.rs",
-      "sha256": "70fa8c84fe4acbce13f75b34ba370f6c70926bc65daefce7cfb730dc8c4c8a59",
+      "sha256": "98918a7f03abe606db83cfd8bdd7a1f1df48f2cbe9cefc7b37c6500c8f5538db",
       "upstream_blob": "6196e29a2edd7ebdd6b11379839ec9a83f1c8361",
-      "upstream_sha256": "70fa8c84fe4acbce13f75b34ba370f6c70926bc65daefce7cfb730dc8c4c8a59"
+      "upstream_sha256": "70fa8c84fe4acbce13f75b34ba370f6c70926bc65daefce7cfb730dc8c4c8a59",
+      "overlays": [
+        {
+          "revision": "2c3a040128c820725ca12fe8cfc854842a381cb1",
+          "blob": "6d321aa400f87cced3d0a6b8a5bf0c4c2f4c356e"
+        }
+      ],
+      "change": "Import selected pack reader and storage updates using the existing dependency resolution. Preserve the embedded native Git child command and existing local adaptations."
     },
     {
       "path": "crates/sley-remote/src/ls_remote.rs",
@@ -3572,9 +3786,10 @@
     },
     {
       "path": "crates/sley-transport/src/credential/cache.rs",
-      "sha256": "473ebce114004aa907ab097e8fc4696406baec1653c751d67336f500d43a3bb6",
+      "sha256": "a2ba913eea2a5690e96b247df2d6af0a7a76dea60b64a962fc3110ecff9b5fbc",
       "upstream_blob": "f4fc15dc04e0fa1ebbe11f99222fc7173ef74e5f",
-      "upstream_sha256": "473ebce114004aa907ab097e8fc4696406baec1653c751d67336f500d43a3bb6"
+      "upstream_sha256": "473ebce114004aa907ab097e8fc4696406baec1653c751d67336f500d43a3bb6",
+      "change": "Preserve the embedded native Git child command and existing local adaptations."
     },
     {
       "path": "crates/sley-transport/src/credential/cache_daemon.rs",
@@ -3735,9 +3950,10 @@
     },
     {
       "path": "crates/sley-worktree/src/unpack_worktree.rs",
-      "sha256": "50e6b0d8cd2a44c919d6604c10ea4fb3a9a848b6b890e5607aef99c692e6442d",
+      "sha256": "b9e9d4c5bd5f723c0c1543767f92d4f6e885b7cfccf15efcca82aad1384d1113",
       "upstream_blob": "59ae8afe7fd454601bd625b48134404569bfd016",
-      "upstream_sha256": "50e6b0d8cd2a44c919d6604c10ea4fb3a9a848b6b890e5607aef99c692e6442d"
+      "upstream_sha256": "50e6b0d8cd2a44c919d6604c10ea4fb3a9a848b6b890e5607aef99c692e6442d",
+      "change": "Preserve the embedded native Git child command and existing local adaptations."
     },
     {
       "path": "crates/sley-worktree/src/worktree_write.rs",

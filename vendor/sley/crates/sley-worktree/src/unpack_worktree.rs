@@ -780,7 +780,7 @@ fn submodule_has_dirty_index(sub_root: &Path) -> bool {
         Ok(exe) => exe,
         Err(_) => return false,
     };
-    let status = Command::new(exe)
+    let status = sley_core::git_child(exe)
         .args(["diff-index", "--quiet", "--cached", "HEAD"])
         .current_dir(sub_root)
         .env_remove("GIT_DIR")

@@ -472,7 +472,7 @@ fn maintenance_reflog_expire_needed(common_git_dir: &Path, config: &GitConfig) -
 
 pub fn run_sley_child(args: &[&str], stdin_data: Option<&str>) -> Result<()> {
     trace2::child_start(args);
-    let mut child = ProcessCommand::new(env::current_exe()?);
+    let mut child = sley_core::git_child(env::current_exe()?);
     child.args(args);
     child.env(
         "SLEY_TRACE2_DEPTH",

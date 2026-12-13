@@ -13,7 +13,7 @@
 use std::env;
 use std::io::{self, BufRead, Write};
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
 use sley::GitConfig;
 use sley::{GitError, Result};
@@ -61,7 +61,7 @@ fn self_bin() -> PathBuf {
 /// stdout bytes; stderr is inherited (matches git, which lets child stderr
 /// flow to the terminal).
 fn run_capture(args: &[&str]) -> io::Result<Vec<u8>> {
-    let out = Command::new(self_bin())
+    let out = sley_core::git_child(self_bin())
         .args(args)
         .stdin(Stdio::null())
         .stderr(Stdio::inherit())
@@ -72,7 +72,7 @@ fn run_capture(args: &[&str]) -> io::Result<Vec<u8>> {
 /// Run a sley subcommand for side effects, feeding `stdin_bytes` if any.
 /// Returns the exit status code (0 on success).
 fn run_status(args: &[&str], stdin_bytes: Option<&[u8]>) -> io::Result<i32> {
-    let mut child = Command::new(self_bin())
+    let mut child = sley_core::git_child(self_bin())
         .args(args)
         .stdin(if stdin_bytes.is_some() {
             Stdio::piped()
@@ -313,7 +313,7 @@ fn get_modified_files(
         // Reapply prints an advisory for the intentionally materialized dirty
         // path. add-interactive's internal conversion is silent, so suppress
         // the helper's terminal streams while retaining its trace2 events.
-        let _ = Command::new(self_bin())
+        let _ = sley_core::git_child(self_bin())
             .args(["sparse-checkout", "reapply"])
             .current_dir(&context.worktree_root)
             .stdin(Stdio::null())

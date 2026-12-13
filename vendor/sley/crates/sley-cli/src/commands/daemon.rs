@@ -16,7 +16,7 @@
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
 use sley::{GitError, Result};
 use sley_protocol::{PktLineFrame, read_pkt_line_frame};
@@ -382,7 +382,7 @@ fn run_service(
     let child_stdin: Stdio = OwnedFd::from(read_half).into();
     let child_stdout: Stdio = OwnedFd::from(stream).into();
 
-    let mut command = Command::new(self_exe);
+    let mut command = sley_core::git_child(self_exe);
     command
         .arg(service)
         .arg(repo)
@@ -421,7 +421,7 @@ fn run_service_stdio(repo: &Path, receive: bool, git_protocol: Option<&str>) -> 
     } else {
         "upload-pack"
     };
-    let mut command = Command::new(self_exe);
+    let mut command = sley_core::git_child(self_exe);
     command
         .arg(service)
         .arg(repo)

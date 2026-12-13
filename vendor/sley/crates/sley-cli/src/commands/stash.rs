@@ -13,7 +13,7 @@ mod stash_options;
 use sley_object::{TreeEntries, tree_entry_cmp};
 use stash_options::{setup_stash_apply_options, setup_stash_list_options};
 use std::io::Write;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 #[derive(Debug)]
 pub(super) struct StashListOptions {
     format: StashListFormat,
@@ -1777,7 +1777,7 @@ fn stash_selected_patch(pathspecs: &[String]) -> Result<Vec<u8>> {
         args.push("--".to_string());
         args.extend(pathspecs.iter().cloned());
     }
-    let output = Command::new(env::current_exe().unwrap_or_else(|_| PathBuf::from("sley")))
+    let output = sley_core::git_child(env::current_exe().unwrap_or_else(|_| PathBuf::from("sley")))
         .args(args)
         .output()
         .map_err(GitError::from)?;
@@ -1788,7 +1788,7 @@ fn stash_selected_patch(pathspecs: &[String]) -> Result<Vec<u8>> {
 }
 
 fn stash_reverse_apply_selected_patch(patch: &[u8]) -> Result<()> {
-    let mut child = Command::new(env::current_exe().unwrap_or_else(|_| PathBuf::from("sley")))
+    let mut child = sley_core::git_child(env::current_exe().unwrap_or_else(|_| PathBuf::from("sley")))
         .args(["apply", "-R"])
         .stdin(Stdio::piped())
         .spawn()

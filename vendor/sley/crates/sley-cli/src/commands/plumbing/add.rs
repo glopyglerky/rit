@@ -53,7 +53,7 @@ fn add_edit_patch(cli_session: &crate::session::CliSession, paths: &[PathBuf]) -
             diff_args.push(path.to_string_lossy().into_owned());
         }
     }
-    let diff_out = ProcessCommand::new(&self_bin)
+    let diff_out = sley_core::git_child(&self_bin)
         .args(&diff_args)
         .current_dir(&context.cwd)
         .output()
@@ -83,7 +83,7 @@ fn add_edit_patch(cli_session: &crate::session::CliSession, paths: &[PathBuf]) -
         return Err(crate::cli_exit(128));
     }
 
-    let apply_status = ProcessCommand::new(&self_bin)
+    let apply_status = sley_core::git_child(&self_bin)
         .args([
             "apply",
             "--recount",

@@ -3670,7 +3670,7 @@ fn recurse_clone_submodules(
         return Ok(());
     }
     let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("sley"));
-    let mut command = ProcessCommand::new(exe);
+    let mut command = sley_core::git_child(exe);
     command.arg("submodule");
     if quiet {
         command.arg("--quiet");

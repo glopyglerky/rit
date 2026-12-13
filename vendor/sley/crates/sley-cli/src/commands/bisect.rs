@@ -1365,7 +1365,12 @@ fn cmd_bisect_visualize(cli_session: &crate::session::CliSession, args: &[String
     } else {
         (cmd[0].clone(), &cmd[1..])
     };
-    let status = std::process::Command::new(&program).args(rest).status()?;
+    let mut command = if git_cmd {
+        sley_core::git_child(&program)
+    } else {
+        std::process::Command::new(&program)
+    };
+    let status = command.args(rest).status()?;
     match status.code() {
         Some(0) => Ok(()),
         Some(code) => Err(crate::cli_exit(code)),

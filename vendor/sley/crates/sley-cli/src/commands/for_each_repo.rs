@@ -14,7 +14,6 @@
 
 use std::env;
 use std::path::{Path, PathBuf};
-use std::process::Command as ProcessCommand;
 
 use sley::{GitError, Result};
 use sley_config::ConfigIncludeContext;
@@ -229,7 +228,7 @@ fn split_canonical_key(canonical: &str) -> (&str, Option<String>, &str) {
 fn run_command_on_repo(path: &str, child_args: &[String]) -> Result<i32> {
     let abspath = interpolate_path(path);
     let exe = env::current_exe().map_err(GitError::from)?;
-    let mut child = ProcessCommand::new(exe);
+    let mut child = sley_core::git_child(exe);
     for var in LOCAL_REPO_ENV {
         child.env_remove(var);
     }

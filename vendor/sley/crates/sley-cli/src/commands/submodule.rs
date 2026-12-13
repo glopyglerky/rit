@@ -891,7 +891,7 @@ fn remote_target_oid(
 /// <sm_path> fetch <remote>`).
 fn self_sley_fetch(path: &Path, remote: &str) -> Result<std::process::ExitStatus> {
     let exe = env::current_exe().unwrap_or_else(|_| PathBuf::from("sley"));
-    let mut command = ProcessCommand::new(exe);
+    let mut command = sley_core::git_child(exe);
     clear_submodule_child_repo_env(&mut command);
     command.arg("fetch").arg(remote);
     command.current_dir(path).status().map_err(GitError::from)
@@ -994,7 +994,7 @@ fn run_submodule_update_command(
     let mut command;
     match strategy.kind {
         UpdateType::Checkout => {
-            command = ProcessCommand::new(&exe);
+            command = sley_core::git_child(&exe);
             command.arg("checkout").arg("-q");
             if subforce {
                 command.arg("-f");
@@ -1002,7 +1002,7 @@ fn run_submodule_update_command(
             command.arg(&oid);
         }
         UpdateType::Rebase => {
-            command = ProcessCommand::new(&exe);
+            command = sley_core::git_child(&exe);
             command.arg("rebase");
             if quiet {
                 command.arg("--quiet");
@@ -1010,7 +1010,7 @@ fn run_submodule_update_command(
             command.arg(&oid);
         }
         UpdateType::Merge => {
-            command = ProcessCommand::new(&exe);
+            command = sley_core::git_child(&exe);
             command.arg("merge");
             if quiet {
                 command.arg("--quiet");
@@ -1100,7 +1100,7 @@ fn recurse_submodule_update(
     options: &SubmoduleUpdateOptions<'_>,
 ) -> Result<UpdateOutcome> {
     let exe = env::current_exe().unwrap_or_else(|_| PathBuf::from("sley"));
-    let mut command = ProcessCommand::new(exe);
+    let mut command = sley_core::git_child(exe);
     clear_submodule_child_repo_env(&mut command);
     command.arg("submodule");
     if options.quiet {
@@ -1667,7 +1667,7 @@ fn resolve_sync_urls(
 /// anchor at the recursion root (git's `sync_submodule` `OPT_RECURSIVE` branch).
 fn recurse_submodule_sync(submodule_root: &Path, display: &str, quiet: bool) -> Result<()> {
     let exe = env::current_exe().unwrap_or_else(|_| PathBuf::from("sley"));
-    let mut command = ProcessCommand::new(exe);
+    let mut command = sley_core::git_child(exe);
     command.arg("submodule");
     if quiet {
         command.arg("--quiet");
@@ -1882,7 +1882,7 @@ fn connect_work_tree_and_git_dir(sub_root: &Path, modules_git_dir: &Path) -> Res
 /// submodule so nested gitlinks are absorbed with anchored displaypaths.
 fn recurse_submodule_absorbgitdirs(sub_root: &Path, display: &str, quiet: bool) -> Result<()> {
     let exe = env::current_exe().unwrap_or_else(|_| PathBuf::from("sley"));
-    let mut command = ProcessCommand::new(exe);
+    let mut command = sley_core::git_child(exe);
     command.arg("submodule");
     if quiet {
         command.arg("--quiet");

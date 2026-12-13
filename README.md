@@ -18,7 +18,12 @@ process. It does not silently delegate unsupported commands to installed C Git.
 
 The [December upstream and fork review](Documentation/rit/research/2026-12-13/README.md)
 compares the native engine with other Git implementations and identifies
-compatible patch sets for pack reads and fetches. These are proposed changes.
+compatible patch sets for pack reads and fetches. The selected pack reader
+and thin fetch changes are now included. See the [import notice](vendor/sley/NOTICE.md)
+for the exact commits. The shared frontend exposes Git, Scalar and immutable
+revision reads to Forge. Hosted source indexing can visit regular blobs from
+one Git tree without changing the working copy or opening the Rit catalog.
+The standalone executable retains saved snapshot support.
 
 ## What this integration establishes
 

@@ -1868,7 +1868,7 @@ fn push_on_demand_submodules(
         validate_submodule_push_refspecs(&submodule, refspecs)?;
         let submodule_root = sley_worktree::worktree_root_for_git_dir(&submodule.git_dir)?
             .ok_or_else(|| GitError::Unsupported("submodule has no worktree".into()))?;
-        let mut command = Proc::new(&exe);
+        let mut command = sley_core::git_child(&exe);
         clear_repo_env_for_submodule_child(&mut command);
         command.env("SLEY_PUSH_RECURSING_SUBMODULE", "1");
         command.arg("push");
@@ -2980,7 +2980,7 @@ fn run_custom_local_pack_command(
     // sley exec-path, and point their adapters at this binary via SLEY_BIN.
     let exec_path = std::env::var("GIT_EXEC_PATH").ok().or_else(|| {
         let exe = std::env::current_exe().ok()?;
-        let output = Proc::new(&exe).arg("--exec-path").output().ok()?;
+        let output = sley_core::git_child(&exe).arg("--exec-path").output().ok()?;
         output
             .status
             .success()

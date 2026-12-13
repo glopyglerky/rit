@@ -172,6 +172,53 @@ impl Snapshot {
         Ok(SnapshotBlob { entry, object })
     }
 
+    /// Walk a pinned tree once for source consumers. A missing payload means a
+    /// gitlink, symlink or oversized file. Report those gaps to the caller.
+    /// Corrupt or missing required objects always fail the walk.
+    pub fn visit_sources(
+        &self,
+        mut visit: impl FnMut(&[u8], &SnapshotEntry, Option<&[u8]>) -> Result<()>,
+    ) -> Result<()> {
+        let mut stack = vec![(Vec::new(), self.read_tree(self.tree)?.into_iter())];
+        while let Some((base, entries)) = stack.last_mut() {
+            let Some(entry) = entries.next() else {
+                stack.pop();
+                continue;
+            };
+            let mut path = base.clone();
+            if !path.is_empty() {
+                path.push(b'/');
+            }
+            path.extend_from_slice(&entry.name);
+            if path.len() > MAX_PATH_BYTES || stack.len() > MAX_PATH_DEPTH {
+                return Err(GitError::InvalidPath(
+                    "snapshot path exceeds tree limits".into(),
+                ));
+            }
+            match entry.mode {
+                TREE_MODE => stack.push((path, self.read_tree(entry.oid)?.into_iter())),
+                0o100644 | 0o100755 => {
+                    match read_verified(
+                        &self.repository,
+                        entry.oid,
+                        &[GitObjectType::Blob],
+                        MAX_BLOB_BYTES,
+                    ) {
+                        Ok(blob) => visit(&path, &entry, Some(&blob.encoded().body))?,
+                        Err(GitError::ResourceLimit {
+                            kind: ResourceLimitKind::DecodedObject,
+                            attempted,
+                            ..
+                        }) if attempted > MAX_BLOB_BYTES => visit(&path, &entry, None)?,
+                        Err(error) => return Err(error),
+                    }
+                }
+                _ => visit(&path, &entry, None)?,
+            }
+        }
+        Ok(())
+    }
+
     fn read_tree(&self, oid: ObjectId) -> Result<Vec<SnapshotEntry>> {
         self.read_tree_with_size(oid).map(|(entries, _)| entries)
     }

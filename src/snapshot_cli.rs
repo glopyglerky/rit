@@ -10,8 +10,9 @@ use std::{
 use serde_json::{Value, json};
 use sley::{GitError, Result};
 
-use crate::catalog::SnapshotCatalog;
-use crate::snapshot::{DEFAULT_MAX_BLOB_BYTES, MAX_BLOB_BYTES, SearchLimits, Snapshot, SnapshotEntry};
+use crate::snapshot::{
+    DEFAULT_MAX_BLOB_BYTES, MAX_BLOB_BYTES, SearchLimits, Snapshot, SnapshotEntry,
+};
 
 const HELP: &str = "\
 usage: rit --rit-snapshot <inspect|list|stat|read|search> [options]
@@ -156,8 +157,16 @@ fn parse(args: &[OsString]) -> Result<Option<Options>> {
         }
         if !matches!(
             option,
-            "--repo" | "--revision" | "--saved" | "--path" | "--path-hex" | "--max-bytes"
-                | "--query" | "--max-total-bytes" | "--max-entries" | "--max-matches"
+            "--repo"
+                | "--revision"
+                | "--saved"
+                | "--path"
+                | "--path-hex"
+                | "--max-bytes"
+                | "--query"
+                | "--max-total-bytes"
+                | "--max-entries"
+                | "--max-matches"
         ) {
             return Err(usage(format!("unknown snapshot option {option:?}")));
         }
@@ -181,7 +190,9 @@ fn parse(args: &[OsString]) -> Result<Option<Options>> {
             "--max-bytes" | "--max-total-bytes" | "--max-entries" | "--max-matches" => {
                 let text = utf8(value, option)?;
                 if text.is_empty() || !text.bytes().all(|byte| byte.is_ascii_digit()) {
-                    return Err(usage(format!("{option} must be an unsigned decimal integer")));
+                    return Err(usage(format!(
+                        "{option} must be an unsigned decimal integer"
+                    )));
                 }
                 let number = text
                     .parse::<u64>()
@@ -217,7 +228,10 @@ fn parse(args: &[OsString]) -> Result<Option<Options>> {
         return Err(usage("--max-bytes applies only to read or search"));
     }
     if action != Action::Search
-        && (query.is_some() || max_total_bytes.is_some() || max_entries.is_some() || max_matches.is_some())
+        && (query.is_some()
+            || max_total_bytes.is_some()
+            || max_entries.is_some()
+            || max_matches.is_some())
     {
         return Err(usage("search options apply only to search"));
     }
@@ -291,16 +305,17 @@ fn write_json(output: &mut impl Write, value: &Value) -> Result<()> {
     Ok(())
 }
 
-pub(crate) fn run(args: &[OsString]) -> Result<()> {
+pub(crate) fn run(
+    args: &[OsString],
+    open_saved: impl FnOnce(&std::path::Path, &str) -> Result<Snapshot>,
+) -> Result<()> {
     let mut output = io::stdout().lock();
     let Some(options) = parse(args)? else {
         output.write_all(HELP.as_bytes())?;
         return Ok(());
     };
     let snapshot = match options.saved {
-        Some(name) => SnapshotCatalog::open(&options.repository)
-            .and_then(|catalog| catalog.snapshot(&name))
-            .map_err(|error| GitError::Command(error.to_string()))?,
+        Some(name) => open_saved(&options.repository, &name)?,
         None => Snapshot::open(&options.repository, &options.revision)?,
     };
     match options.action {
@@ -334,7 +349,10 @@ pub(crate) fn run(args: &[OsString]) -> Result<()> {
             Ok(())
         }
         Action::Search => {
-            let query = options.query.as_deref().expect("search parse requires a query");
+            let query = options
+                .query
+                .as_deref()
+                .expect("search parse requires a query");
             let report = snapshot.search(&options.path, query, options.search_limits)?;
             write_json(
                 &mut output,

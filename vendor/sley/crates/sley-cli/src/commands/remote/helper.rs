@@ -11,7 +11,7 @@ use sley_remote::FetchOptions;
 use std::ffi::OsString;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
 pub(crate) fn fetch_with_remote_helper(
     context: &super::resolve::RemoteCommandContext,
@@ -214,7 +214,7 @@ impl sley_remote::RemoteHelperEventSink for CliRemoteHelperEvents {
 
 fn run_native_fast_export(request: sley_remote::RemoteHelperExportRequest<'_>) -> Result<Vec<u8>> {
     let executable = native_sley_executable()?;
-    let mut command = Command::new(&executable);
+    let mut command = sley_core::git_child(&executable);
     command
         .arg("fast-export")
         .arg("--use-done-feature")
@@ -273,7 +273,7 @@ fn run_native_fast_export(request: sley_remote::RemoteHelperExportRequest<'_>) -
 
 fn run_native_fast_import(git_dir: &Path, stream: &[u8]) -> Result<()> {
     let executable = native_sley_executable()?;
-    let mut child = Command::new(&executable)
+    let mut child = sley_core::git_child(&executable)
         .arg("fast-import")
         .arg("--quiet")
         // Remote helpers are allowed to advertise import/export mark paths.
