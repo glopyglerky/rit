@@ -7,7 +7,7 @@ use std::env;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
-use sley::{GitConfig, GitError, ObjectFormat, OpenOptions, Repository, Result};
+use sley::{GitConfig, GitError, ObjectFormat, Repository, ResolvedRepositoryOpen, Result};
 
 use crate::PathspecFlags;
 use crate::discovery;
@@ -330,24 +330,31 @@ impl CliSession {
     /// ownership checks) remains a CLI concern. Once resolved, the engine
     /// facade owns the repository-scoped object database and other handles.
     pub(crate) fn open_repository(&self) -> Result<Repository> {
-        let git_dir = self.git_dir()?;
-        let work_tree =
-            sley_worktree::discovery::setup::effective_worktree_for_git_dir(self, &git_dir)?;
-        let config = crate::read_repo_config(&git_dir)?;
-        let use_replace_refs = config
+        let snapshot = self.repository_snapshot()?;
+        let work_tree = self.optional_worktree_from_config(
+            &snapshot.git_dir,
+            &snapshot.setup_config,
+            &snapshot.config,
+            snapshot.linked_worktree,
+            crate::repository::WorktreePolicy::Command,
+        )?;
+        let use_replace_refs = snapshot
+            .config
             .get_bool("core", None, "useReplaceRefs")
             .unwrap_or(true);
-        let repository = Repository::open_with(
-            git_dir,
-            OpenOptions::new()
-                .exact_path(true)
-                .replace_objects(self.replace_objects())
-                .effective_use_replace_refs(use_replace_refs),
-        )?;
-        Ok(match work_tree {
-            Some(work_tree) => repository.with_work_tree(work_tree),
-            None => repository,
-        })
+        // The CLI snapshot already validated layout and physical object format.
+        // Reopening via open_with would rediscover that layout and parse the
+        // config again, discarding the per-invocation snapshot's benefit.
+        Repository::open_resolved(
+            ResolvedRepositoryOpen {
+                git_dir: snapshot.git_dir.clone(),
+                common_dir: snapshot.common_dir.clone(),
+                work_tree,
+                format: snapshot.format,
+                use_replace_refs,
+            },
+            self.replace_objects(),
+        )
     }
 
     pub(crate) fn common_git_dir(&self, git_dir: &Path) -> Result<PathBuf> {
@@ -513,6 +520,33 @@ mod tests {
             fs::canonicalize(&invocation_cwd).expect("canonical invocation cwd")
         );
 
+        fs::remove_dir_all(root).expect("remove fixture");
+    }
+
+    #[test]
+    fn resolved_open_keeps_physical_format_and_explicit_worktree() {
+        let root = unique_temp_dir("resolved-open-layout");
+        let repository_root = root.join("repository");
+        let worktree = root.join("worktree");
+        fs::create_dir_all(&worktree).expect("create explicit worktree");
+        let original = Repository::init_with_format(&repository_root, ObjectFormat::Sha256, false)
+            .expect("initialize sha256 repository");
+        let mut session = session(root.clone(), Some(original.git_dir().to_path_buf()));
+        session.env.work_tree = Some(worktree.clone());
+        let snapshot = session
+            .repository_snapshot()
+            .expect("capture invocation layout");
+        let opened = session.open_repository().expect("open resolved repository");
+        assert_eq!(opened.object_format(), ObjectFormat::Sha256);
+        assert_eq!(opened.git_dir(), snapshot.git_dir);
+        assert_eq!(
+            opened.workdir(),
+            Some(fs::canonicalize(&worktree).expect("canonical worktree"))
+        );
+        assert!(Arc::ptr_eq(
+            &snapshot,
+            &session.repository_snapshot().expect("reuse layout")
+        ));
         fs::remove_dir_all(root).expect("remove fixture");
     }
 

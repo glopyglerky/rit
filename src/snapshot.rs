@@ -75,7 +75,13 @@ pub struct Snapshot {
     tree: ObjectId,
 }
 
+mod cas;
+
 impl Snapshot {
+    fn source_repository(&self) -> &Repository {
+        &self.repository
+    }
+
     /// Resolve a commit, verify it and its root tree, and keep its immutable IDs.
     ///
     /// `revision` accepts HEAD, a full ref name, an unambiguous short ref name,

@@ -25,6 +25,12 @@ revision reads to Forge. Hosted source indexing can visit regular blobs from
 one Git tree without changing the working copy or opening the Rit catalog.
 The standalone executable retains saved snapshot support.
 
+Run `rit --rit-snapshot cas --repo . --revision HEAD --path README.md` to get the
+commit, tree, Git blob, raw BLAKE3 and Epic Games Lore fixed-fragment root in
+one read. [GitButler Grit](docs/GRIT.md) streams loose blobs and Sley resolves
+and verifies packed objects. [Lore](docs/LORE.md) supplies content identity.
+The historical GPL command mirror remains outside the executable.
+
 ## What this integration establishes
 
 The local qualification exercises the actual `rit` binary with Git absent from

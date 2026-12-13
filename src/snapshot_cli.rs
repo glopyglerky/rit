@@ -15,12 +15,12 @@ use crate::snapshot::{
 };
 
 const HELP: &str = "\
-usage: rit --rit-snapshot <inspect|list|stat|read|search> [options]
+usage: rit --rit-snapshot <inspect|list|stat|read|cas|search> [options]
 
   --repo PATH         Repository to open, default: .
   --revision REV      Commit ID, HEAD, ref name, or annotated tag, default: HEAD
   --saved NAME        Saved catalog snapshot, instead of --revision
-  --path PATH         Exact repository-relative path; required for read
+  --path PATH         Exact repository-relative path; required for read or cas
   --path-hex HEX      Path bytes encoded as hexadecimal, instead of --path
   --max-bytes N       Read limit, default: 8388608; maximum: 67108864
   --query TEXT        Case-sensitive literal search query, required for search
@@ -33,6 +33,8 @@ inspect reports the resolved commit and root tree as JSON.
 list reports one directory as JSON, without reading file payloads.
 stat reports one entry as JSON. Empty paths select the root directory.
 read writes the verified raw blob bytes, including symlink target bytes.
+cas computes verified Git, BLAKE3 and Lore fixed-fragment IDs. Loose blobs
+stream incrementally. Packed blobs use the bounded snapshot reader.
 search returns exact JSON byte locations in regular files, including binary
 content. Empty paths select the whole tree. Query length is 1..4096 bytes with
 no newline. Symlinks and submodules are counted but not searched or followed.
@@ -57,6 +59,7 @@ enum Action {
     List,
     Stat,
     Read,
+    Cas,
     Search,
 }
 
@@ -136,6 +139,7 @@ fn parse(args: &[OsString]) -> Result<Option<Options>> {
         "list" => Action::List,
         "stat" => Action::Stat,
         "read" => Action::Read,
+        "cas" => Action::Cas,
         "search" => Action::Search,
         "--help" | "-h" if args.len() == 1 => return Ok(None),
         _ => return Err(usage("expected inspect, list, stat, read, or search")),
@@ -243,8 +247,10 @@ fn parse(args: &[OsString]) -> Result<Option<Options>> {
     }) {
         return Err(usage("--query must contain 1..4096 bytes and no newline"));
     }
-    if action == Action::Read && path.as_ref().is_none_or(Vec::is_empty) {
-        return Err(usage("read requires a nonempty --path or --path-hex"));
+    if matches!(action, Action::Read | Action::Cas) && path.as_ref().is_none_or(Vec::is_empty) {
+        return Err(usage(
+            "read or cas requires a nonempty --path or --path-hex",
+        ));
     }
     let defaults = SearchLimits::default();
     Ok(Some(Options {
@@ -341,6 +347,12 @@ pub(crate) fn run(
                     "entry": entry(&selected),
                 }),
             )
+        }
+        Action::Cas => {
+            let record = snapshot
+                .export_file(&options.path, io::sink())
+                .map_err(|e| GitError::Command(format!("source identity: {e:#}")))?;
+            write_json(&mut output, &record)
         }
         Action::Read => {
             // Complete verification precedes the first payload byte on stdout.

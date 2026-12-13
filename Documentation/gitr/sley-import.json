@@ -604,10 +604,10 @@
     },
     {
       "path": "crates/sley-cli/src/commands/index.rs",
-      "sha256": "9c77d591a795c4313188d345f2c348ab7b5247a5a4d045fa5f2f4f6aa9bb75c1",
+      "sha256": "972797e913291f6000f8718e63d5427df7b87f1c2dd7ce67ebf5ef3a8ca531c7",
       "upstream_blob": "32128175eadf644f95931e7861a44680efac53d8",
       "upstream_sha256": "5a172a21b6e0011460ca1f12068da8d094c158d821d2a38d3526f05ce087c3c6",
-      "change": "Accept grouped ls-tree flags."
+      "change": "Accept grouped ls-tree flags. Reuse resolved repository and configuration within one native invocation."
     },
     {
       "path": "crates/sley-cli/src/commands/interpret_trailers.rs",
@@ -998,10 +998,10 @@
     },
     {
       "path": "crates/sley-cli/src/commands/rev_parse.rs",
-      "sha256": "379f911c6a86821240410a0f0a1fff824db5c5553eb8a7534b2b903c3d551cbe",
+      "sha256": "28ec2058cfc215915ca68096a398be9c28c356b64ff4d4c537c3e69794ab9042",
       "upstream_blob": "5116096c3aa8e17324b26e7c2f07e50ea04e8720",
       "upstream_sha256": "034921ee5b02d2d23aaaf944fa9a6cc936d5adb6e034feb748ba5bc0a5bcdc41",
-      "change": "Render reference selectors according to symbolic and abbreviation options, effective configuration, root refs, and ordered ambiguity diagnostics."
+      "change": "Render reference selectors according to symbolic and abbreviation options, effective configuration, root refs, and ordered ambiguity diagnostics. Reuse resolved repository and configuration within one native invocation."
     },
     {
       "path": "crates/sley-cli/src/commands/shortlog.rs",
@@ -1257,9 +1257,10 @@
     },
     {
       "path": "crates/sley-cli/src/session.rs",
-      "sha256": "a848bf2aaf1e543b1a1ec9e01aa5e553f188aeca7cd2e89b10769f36d8f98d73",
+      "sha256": "5608b82796285de94d9d984811e167f1091a6dc581e431353773f30146232b1d",
       "upstream_blob": "6e0b3dcf9676642cbc1e9bd9eca57e84e00c92f9",
-      "upstream_sha256": "a848bf2aaf1e543b1a1ec9e01aa5e553f188aeca7cd2e89b10769f36d8f98d73"
+      "upstream_sha256": "a848bf2aaf1e543b1a1ec9e01aa5e553f188aeca7cd2e89b10769f36d8f98d73",
+      "change": "Reuse resolved repository and configuration within one native invocation."
     },
     {
       "path": "crates/sley-cli/src/session_globals.rs",

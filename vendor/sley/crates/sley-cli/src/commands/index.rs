@@ -812,7 +812,9 @@ pub(crate) fn cmd_ls_files(
     let repo = cli_session.open_repository()?;
     let git_dir = repo.git_dir().to_path_buf();
     let format = repo.object_format();
-    let worktree_root = worktree_root_for_git_dir(cli_session, &git_dir)?;
+    let worktree_root = repo.workdir().ok_or_else(|| {
+        GitError::Unsupported("update-index currently requires a non-bare worktree".into())
+    })?;
     for path in &exclude_from {
         let absolute = if Path::new(path).is_absolute() {
             PathBuf::from(path)

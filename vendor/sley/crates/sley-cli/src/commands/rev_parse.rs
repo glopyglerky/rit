@@ -100,9 +100,11 @@ pub(crate) fn cmd_rev_parse(
     // extensions) before rev-parse processes any argument; a bare `rev-parse`
     // in a malformed repository must still die (t0001 #60/#62/#64).
     let format = verify_repository_format(cli_session, &git_dir)?;
-    let repo_config = commands::remote::read_effective_repo_config(&git_dir, &cwd).ok();
+    // CLI setup already captured the complete invocation config, including
+    // includes and global overrides. Reuse that view for this command.
+    let snapshot = cli_session.repository_snapshot()?;
+    let repo_config = Some(&snapshot.config);
     let warn_ambiguous_refs = repo_config
-        .as_ref()
         .and_then(|config| config.get_bool("core", None, "warnAmbiguousRefs"))
         .unwrap_or(true);
     let repository = RevParseRepository::new(&git_dir, format, cli_session.replace_objects());
@@ -147,7 +149,7 @@ pub(crate) fn cmd_rev_parse(
                     pseudo = Some(sley_rev::PseudoRefResolver::new(
                         &git_dir,
                         format,
-                        repo_config.as_ref(),
+                        repo_config,
                     )?);
                     pseudo.as_mut().expect("just inserted")
                 }
@@ -472,7 +474,7 @@ pub(crate) fn cmd_rev_parse(
                 )?;
                 let oid = match rev_parse_resolve_revision_arg(
                     &repository,
-                    repo_config.as_ref(),
+                    repo_config,
                     &normalized_rev,
                 ) {
                     Ok(oid) => oid,

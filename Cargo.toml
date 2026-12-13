@@ -18,6 +18,11 @@ default = []
 parity-tools = ["sley-cli/testkit"]
 
 [dependencies]
+anyhow = { version = "1" }
+blake3 = { version = "1" }
+sha1 = { version = "0.11" }
+sha2 = { version = "0.11" }
+flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 omdb = { package = "redb", version = "=4.5.0", git = "https://github.com/glopyglerky/omdb", rev = "4c7c6c35d61372d0cd538ef3824a2f47eed2c4d5" }
 sley-cli = { path = "vendor/sley/crates/sley-cli" }
 sley = { path = "vendor/sley/crates/sley", default-features = false }

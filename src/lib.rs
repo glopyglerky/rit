@@ -8,6 +8,8 @@ use std::{ffi::OsString, path::Path, process::ExitCode};
 pub mod catalog;
 mod catalog_cli;
 pub mod frontend;
+mod grit;
+pub mod lore;
 pub mod snapshot;
 mod snapshot_cli;
 
