@@ -825,6 +825,21 @@ impl ObjectQuery<'_> {
             self.view.resolve(self.name)?
         };
         let oid = self.view.replacement_oid(&oid)?;
+        // Keep the full native resolver and replacement chain above. A loose
+        // blob can now be copied once instead of being inflated during tag
+        // peeling and then materialized again for its final body read.
+        if object_type == ObjectType::Blob
+            && !self.use_mailmap
+            && crate::blob_stream::installed()
+            && let Some(path) = self.view.db().primary_loose_path_without_pack(&oid)?
+        {
+            let mut stdout = io::stdout().lock();
+            match crate::blob_stream::copy(&path, self.view.format(), &oid, &mut stdout) {
+                Ok(true) => { stdout.flush()?; return Ok(()); }
+                Ok(false) => {}
+                Err(err) => return self.typed_body_read_error(err, &oid),
+            }
+        }
         if is_full_hex {
             let object = match crate::read_object_maybe_prefetch_promisor(
                 policy,

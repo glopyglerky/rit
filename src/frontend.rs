@@ -29,7 +29,7 @@ pub fn run(
         if let Some(helper) = basename.strip_prefix("git-") {
             args.insert(0, helper.to_owned());
         }
-        sley_cli::run(args)
+        sley_cli::blob_stream::with_blob_streamer(copy_loose_blob, || sley_cli::run(args))
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,
@@ -47,4 +47,34 @@ pub fn run(
             ExitCode::from(sley_cli::cli_exit_code(&error) as u8)
         }
     }
+}
+
+fn copy_loose_blob(
+    path: &Path,
+    format: sley::ObjectFormat,
+    oid: &sley::ObjectId,
+    out: &mut dyn std::io::Write,
+) -> sley::Result<bool> {
+    crate::grit::stream_path(path, format, oid, out).map_err(|error| {
+        match error.downcast::<std::io::Error>() {
+            Ok(error)
+                if error.raw_os_error().is_some()
+                    || matches!(
+                        error.kind(),
+                        std::io::ErrorKind::BrokenPipe
+                            | std::io::ErrorKind::WriteZero
+                            | std::io::ErrorKind::PermissionDenied
+                            | std::io::ErrorKind::Interrupted
+                    ) =>
+            {
+                sley::GitError::from(error)
+            }
+            Ok(error) => {
+                sley::GitError::InvalidObject(format!("corrupt loose object '{oid}': {error}"))
+            }
+            Err(error) => {
+                sley::GitError::InvalidObject(format!("corrupt loose object '{oid}': {error:#}"))
+            }
+        }
+    })
 }

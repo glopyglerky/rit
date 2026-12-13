@@ -66,3 +66,23 @@ reader pins the source against Git garbage collection.
 The adapted subset is `parse_object_header_prefix`, `LoosePayloadReader`,
 `LooseReadPhase`, the reader's `Read` implementation, and the fixed read budget.
 The source links above identify the complete upstream files.
+
+## Native cat-file integration
+
+Rit's normal frontend scopes the Grit reader to one native Sley invocation.
+`cat-file blob <name>` first uses Sley's existing argument, alias, revision
+and replacement-reference resolution. For a blob eligible for plain output,
+the native object database offers the actual primary loose path only when
+no packed candidate takes precedence. The reader consumes that selected
+file directly. Object directory environment overrides remain the native
+ODB's responsibility. Packed copies, alternates, missing objects and tag
+peeling keep their ordinary native path. Filter, textconv and mailmap modes
+also keep that path.
+
+Applicable loose blobs are inflated once in bounded chunks. The previous
+revision-name path materialized the blob while testing for a tag and then
+materialized its body for output. A streamer is scoped to the invoking
+thread and restored after a nested call or unwind. It does not become a
+persistent process-wide reader policy. Interrupted or corrupt stdout output
+can contain a prefix, as with other streaming commands. An error never causes
+the command to replay a second reader into the same output stream.

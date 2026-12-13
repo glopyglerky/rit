@@ -224,6 +224,12 @@
       "upstream_sha256": "113930b5f82a65b6709ae480169eb27096d0e8459968ca50bae062d8ec380e94"
     },
     {
+      "path": "crates/sley-cli/src/blob_stream.rs",
+      "origin": "Independent native embedding adapter, MIT OR Apache-2.0.",
+      "sha256": "c3300ec4c93d9ae10cd719d494c5c0b5dc35d2c797440c338e30959f37a55566",
+      "change": "Independently authored scoped function-pointer adapter and restoration tests. MIT OR Apache-2.0."
+    },
+    {
       "path": "crates/sley-cli/src/checkout_reset.rs",
       "sha256": "917a77ff88b9f2623827febd727715845b0ff76e6563376596205b86758b431e",
       "upstream_blob": "295f5135cacc98365c5e6b4d0e4c9cd15d6002ee",
@@ -385,9 +391,10 @@
     },
     {
       "path": "crates/sley-cli/src/commands/cat_file.rs",
-      "sha256": "b79a76f70a09e015dfb041b14b29f1a2ba6ff7aed9b1831e90075d0c56dbc767",
+      "sha256": "aa00488f7f5121817ff555e11d3d8c2b4ce1aca5ffa019c2115480ea96827763",
       "upstream_blob": "c4acb22c1c0db02808eb44932f86aeb4f0246b4c",
-      "upstream_sha256": "b79a76f70a09e015dfb041b14b29f1a2ba6ff7aed9b1831e90075d0c56dbc767"
+      "upstream_sha256": "b79a76f70a09e015dfb041b14b29f1a2ba6ff7aed9b1831e90075d0c56dbc767",
+      "change": "After native argument and replacement resolution, stream applicable primary loose blobs through the scoped embedding reader. Retain ordinary pack, tag, filter and mailmap behavior."
     },
     {
       "path": "crates/sley-cli/src/commands/checkout.rs",
@@ -1185,9 +1192,10 @@
     },
     {
       "path": "crates/sley-cli/src/lib.rs",
-      "sha256": "55826ef54fcb1dacc97e2b3952001a53f323f8a0c0d849c25814a7fa31bda9f8",
+      "sha256": "e3960cc3259c56033cbf7395016e24b123ed124c3f8dec39b3d485f8b76c8a0e",
       "upstream_blob": "373c8a9d2bfa04d0e96fb4afafb38c2ecb6215eb",
-      "upstream_sha256": "55826ef54fcb1dacc97e2b3952001a53f323f8a0c0d849c25814a7fa31bda9f8"
+      "upstream_sha256": "55826ef54fcb1dacc97e2b3952001a53f323f8a0c0d849c25814a7fa31bda9f8",
+      "change": "Expose an invocation-scoped native blob streaming hook for embedding callers."
     },
     {
       "path": "crates/sley-cli/src/log_cli.rs",
@@ -2678,7 +2686,7 @@
     },
     {
       "path": "crates/sley-odb/src/pack.rs",
-      "sha256": "4547263ab733ef860f45920c8e3d8b85e90db35b806801a3600d3dfa31839c61",
+      "sha256": "35e0106042d53de9effb42a577a620ec08b522fb9030dfcc7145df42f2432805",
       "upstream_blob": "5ae8287ca10df0cf37f33716b324fae1756eb66e",
       "upstream_sha256": "04ab08d11dd17ea9a723f210a460ccf170a261f9c38cedf9eab6960c4b70aa42",
       "overlays": [
@@ -2687,7 +2695,7 @@
           "blob": "f337b426d89abd76c20846dfcd18b999fa1a7475"
         }
       ],
-      "change": "Import selected pack reader and storage updates using the existing dependency resolution."
+      "change": "Import selected pack reader and storage updates using the existing dependency resolution. Expose exact primary loose path only when no pack candidate wins, preserving existing object source precedence."
     },
     {
       "path": "crates/sley-odb/src/reachability.rs",

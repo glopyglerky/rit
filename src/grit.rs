@@ -126,7 +126,7 @@ fn stream_loose(repo: &std::path::Path, oid: &str, out: impl Write) -> Result<bo
 }
 
 pub(super) fn stream_repo(repo: &sley::Repository, oid: &str, mut out: impl Write) -> Result<bool> {
-    use sley::{ObjectFormat, ObjectId};
+    use sley::ObjectId;
     let format = repo.object_format();
     let oid = ObjectId::from_hex(format, oid).map_err(|e| anyhow::anyhow!("{e}"))?;
     let hex = oid.to_string();
@@ -135,6 +135,18 @@ pub(super) fn stream_repo(repo: &sley::Repository, oid: &str, mut out: impl Writ
         .join("objects")
         .join(&hex[..2])
         .join(&hex[2..]);
+    stream_path(&path, format, &oid, &mut out)
+}
+
+/// Read an exact loose source selected by the native object database.
+pub(super) fn stream_path(
+    path: &std::path::Path,
+    format: sley::ObjectFormat,
+    oid: &sley::ObjectId,
+    mut out: impl Write,
+) -> Result<bool> {
+    use sley::ObjectFormat;
+    let hex = oid.to_string();
     let file = match File::open(&path) {
         Ok(file) => file,
         Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(false),

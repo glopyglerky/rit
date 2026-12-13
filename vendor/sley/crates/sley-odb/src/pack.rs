@@ -678,6 +678,22 @@ impl FileObjectDatabase {
         }
     }
 
+    /// Offer an existing primary loose path only when the normal read path
+    /// has no packed candidate. The caller must already resolve replacements.
+    /// Alternates and corrupt-pack recovery retain the ordinary reader.
+    pub fn primary_loose_path_without_pack(&self, oid: &ObjectId) -> Result<Option<PathBuf>> {
+        if self.find_pack_containing(oid)?.is_some() {
+            return Ok(None);
+        }
+        let path = self.loose.object_path(oid)?;
+        match std::fs::metadata(&path) {
+            Ok(meta) if meta.is_file() => Ok(Some(path)),
+            Ok(_) => Ok(None),
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(err) => Err(err.into()),
+        }
+    }
+
     pub fn loose(&self) -> &LooseObjectStore {
         &self.loose
     }

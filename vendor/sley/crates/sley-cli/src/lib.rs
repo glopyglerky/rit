@@ -60,6 +60,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command as ProcessCommand;
 use std::sync::Arc;
 
+pub mod blob_stream;
 mod checkout_reset;
 mod cli_misc;
 mod command_synopsis;
