@@ -16,6 +16,10 @@ workspace version 0.13.0. Its coherent engine crates, command implementation,
 and Rust tests are kept under `vendor/sley`. Rit calls that implementation in
 process. It does not silently delegate unsupported commands to installed C Git.
 
+The [December upstream and fork review](Documentation/rit/research/2026-12-13/README.md)
+compares the native engine with other Git implementations and identifies
+compatible patch sets for pack reads and fetches. These are proposed changes.
+
 ## What this integration establishes
 
 The local qualification exercises the actual `rit` binary with Git absent from

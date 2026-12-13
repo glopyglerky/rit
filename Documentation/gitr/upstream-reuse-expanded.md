@@ -1,5 +1,9 @@
 # Expanded upstream reuse review
 
+The [December fork review](../rit/research/2026-12-13/README.md) refreshes all
+29 core entries and examines changes outside the default Sley branches. The
+original survey and its qualification records remain pinned below.
+
 The [expanded review and import plan](research/2026-11-08-upstream-survey/expansion/README.md)
 extends the 476-candidate survey with twelve pinned follow-up reviews, specific
 whole-crate/fork boundaries, implementation findings and acceptance tests.

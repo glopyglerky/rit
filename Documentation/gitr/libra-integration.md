@@ -1,5 +1,8 @@
 # Libra and git-internal integration review
 
+The [December update](../rit/research/2026-12-13/README.md) checks the newer
+Libra manifest and revisits this recommendation against Rit's active Sley engine.
+
 Reviewed on 2026-11-08. This is a source review, not an upstream build, benchmark, or claim that these features are implemented in gitr. No upstream implementation was copied and no dependency was added for this review.
 
 ## Recommendation

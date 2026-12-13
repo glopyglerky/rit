@@ -1,5 +1,9 @@
 # Rit storage architecture assessment
 
+The [December source review](research/2026-12-13/README.md) compares file-backed
+pack reads, shared storage, retry recovery and large-file clients against the
+current implementation.
+
 Reviewed November 10, 2026 against Rit
 [`3ef9ba3`](https://github.com/glopyglerky/rit/commit/3ef9ba33aabc0df2bd5f5ffbc08a3cd1ada4d3d7).
 This is a research assessment and proposed later architecture. It does not

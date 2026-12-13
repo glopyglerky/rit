@@ -1,5 +1,8 @@
 # Rust Git and binary asset upstream research
 
+For the current Sley-based engine, see the [December decision](../rit/research/2026-12-13/README.md).
+The Gitoxide recommendations below describe an earlier architecture.
+
 Inspected 2026-11-08. This is evidence and a proposed reuse policy, not a claim that gitr implements these capabilities. Exact observed upstream heads are in `upstream-snapshot.json`. Selected critical source files were reread at those commit IDs and their blob hashes matched the initial reads.
 
 The later [broad upstream and fork survey](research/2026-11-08-upstream-survey/README.md)
