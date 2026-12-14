@@ -835,7 +835,29 @@ impl ObjectQuery<'_> {
         {
             let mut stdout = io::stdout().lock();
             match crate::blob_stream::copy(&path, self.view.format(), &oid, &mut stdout) {
-                Ok(true) => { stdout.flush()?; return Ok(()); }
+                Ok(true) => {
+                    stdout.flush()?;
+                    return Ok(());
+                }
+                Ok(false) => {}
+                Err(err) => return self.typed_body_read_error(err, &oid),
+            }
+        }
+        if object_type == ObjectType::Blob
+            && !self.use_mailmap
+            && crate::blob_stream::packed_installed()
+        {
+            let mut stdout = io::stdout().lock();
+            match self
+                .view
+                .db()
+                .copy_primary_packed_blob(&oid, &mut stdout, |input, size, out| {
+                    crate::blob_stream::copy_packed(input, size, self.view.format(), &oid, out)
+                }) {
+                Ok(true) => {
+                    stdout.flush()?;
+                    return Ok(());
+                }
                 Ok(false) => {}
                 Err(err) => return self.typed_body_read_error(err, &oid),
             }

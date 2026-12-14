@@ -694,6 +694,86 @@ impl FileObjectDatabase {
         }
     }
 
+    /// Offer a non-delta primary packed blob through the pinned pack source.
+    /// Duplicate loose copies and invalid headers retain ordinary recovery.
+    /// Once the callback writes, any error must propagate without replay.
+    pub fn copy_primary_packed_blob(
+        &self,
+        oid: &ObjectId,
+        out: &mut dyn std::io::Write,
+        copy: impl FnOnce(&mut dyn std::io::Read, u64, &mut dyn std::io::Write) -> Result<bool>,
+    ) -> Result<bool> {
+        use sley_pack::PackReadSource;
+        if self.loose.exists(oid)? {
+            return Ok(false);
+        }
+        let Some(lookup) = self.find_pack_containing(oid)? else {
+            return Ok(false);
+        };
+        let Ok(decoder) = lookup.pack().decoder() else {
+            return Ok(false);
+        };
+        let source = decoder.source();
+        let limit = decoder.trailer_offset();
+        let mut offset = lookup.offset();
+        let mut first = true;
+        let mut shift = 4u32;
+        let mut size = 0u64;
+        loop {
+            if offset >= limit {
+                return Ok(false);
+            }
+            let mut byte = [0u8];
+            if source.read_at(offset, &mut byte)? != 1 {
+                return Ok(false);
+            }
+            offset += 1;
+            let byte = byte[0];
+            if first {
+                if (byte >> 4) & 7 != 3 {
+                    return Ok(false);
+                }
+                size = (byte & 15) as u64;
+                first = false;
+            } else {
+                let part = (byte & 127) as u64;
+                if shift >= 64 || part > (u64::MAX >> shift) {
+                    return Ok(false);
+                }
+                size |= part << shift;
+                shift += 7;
+            }
+            if byte & 128 == 0 {
+                break;
+            }
+        }
+        struct EntryReader<S> {
+            source: S,
+            offset: u64,
+            limit: u64,
+        }
+        impl<S: PackReadSource> std::io::Read for EntryReader<S> {
+            fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+                let count = (self.limit - self.offset).min(buf.len() as u64) as usize;
+                let n = self.source.read_at(self.offset, &mut buf[..count])?;
+                if n > count {
+                    return Err(std::io::Error::other("pack source exceeded read request"));
+                }
+                self.offset += n as u64;
+                Ok(n)
+            }
+        }
+        copy(
+            &mut EntryReader {
+                source,
+                offset,
+                limit,
+            },
+            size,
+            out,
+        )
+    }
+
     pub fn loose(&self) -> &LooseObjectStore {
         &self.loose
     }

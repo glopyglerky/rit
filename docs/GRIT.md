@@ -86,3 +86,23 @@ thread and restored after a nested call or unwind. It does not become a
 persistent process-wide reader policy. Interrupted or corrupt stdout output
 can contain a prefix, as with other streaming commands. An error never causes
 the command to replay a second reader into the same output stream.
+
+
+## Direct packed blobs
+
+Ordinary typed blob output can also stream a primary packed entry when that
+entry is an undeltified blob and no primary loose copy exists. Sley's lookup
+pins the pack and its index before positional reads. The reader uses that
+pinned descriptor, bounds input before the pack checksum and parses the entry
+header without inflating its payload. It does not reopen the pack by name.
+The embedding callback streams zlib output in fixed chunks, checks the
+canonical Git blob hash and declared length, and requires the complete zlib
+trailer. Subsequent entries stay outside the object's digest. Both SHA-1 and
+SHA-256 object formats use the repository's native selection.
+
+Deltas, tags, non-blobs, alternate-only packs and duplicate loose copies keep
+the normal reader, including its recovery policy. A streaming error ends the
+command without replay into stdout. The source can fail verification after
+some output has been written. Successful output does not independently verify
+the checksum of every other entry in the pack. No external Git process or new
+dependency participates in this path.

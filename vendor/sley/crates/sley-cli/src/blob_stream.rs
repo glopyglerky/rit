@@ -1,13 +1,20 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Invocation-scoped embedding hook for copying one resolved loose blob.
 use sley::{ObjectFormat, ObjectId, Result};
-use std::{cell::Cell, io::Write, path::Path};
+use std::{
+    cell::Cell,
+    io::{Read, Write},
+    path::Path,
+};
 
 /// The caller has resolved aliases, the revision and replacement references,
 /// and selected a primary loose file after checking the ODB's pack precedence.
 /// Return false without output to decline. Errors must never be retried after
 /// writing. A supplied writer is borrowed only for the duration of this call.
 pub type BlobStreamer = fn(&Path, ObjectFormat, &ObjectId, &mut dyn Write) -> Result<bool>;
+pub type PackedBlobStreamer =
+    fn(&mut dyn Read, u64, ObjectFormat, &ObjectId, &mut dyn Write) -> Result<bool>;
+thread_local! { static PACKED: Cell<Option<PackedBlobStreamer>> = const { Cell::new(None) }; }
 thread_local! { static STREAMER: Cell<Option<BlobStreamer>> = const { Cell::new(None) }; }
 
 /// Supply a native blob reader for this thread's invocation and restore the
@@ -64,5 +71,32 @@ mod tests {
         });
         assert!(result.is_err());
         assert!(!installed());
+    }
+}
+
+/// Scope a pinned packed-entry reader to the same invocation as the loose hook.
+pub fn with_packed_blob_streamer<T>(streamer: PackedBlobStreamer, run: impl FnOnce() -> T) -> T {
+    struct Reset(Option<PackedBlobStreamer>);
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            PACKED.with(|slot| slot.set(self.0));
+        }
+    }
+    let _reset = Reset(PACKED.with(|slot| slot.replace(Some(streamer))));
+    run()
+}
+pub(crate) fn packed_installed() -> bool {
+    PACKED.with(|slot| slot.get().is_some())
+}
+pub(crate) fn copy_packed(
+    input: &mut dyn Read,
+    size: u64,
+    format: ObjectFormat,
+    oid: &ObjectId,
+    out: &mut dyn Write,
+) -> Result<bool> {
+    match PACKED.with(|slot| slot.get()) {
+        Some(streamer) => streamer(input, size, format, oid, out),
+        None => Ok(false),
     }
 }

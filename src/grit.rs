@@ -193,6 +193,70 @@ pub(super) fn stream_path(
     Ok(true)
 }
 
+/// Stream an undeltified packed blob selected through the pinned native ODB.
+/// The input is bounded at the pack checksum. The decoder stops at this
+/// entry's zlib trailer, leaving following entries outside the object digest.
+pub(super) fn stream_packed(
+    input: &mut dyn Read,
+    size: u64,
+    format: sley::ObjectFormat,
+    oid: &sley::ObjectId,
+    mut out: impl Write,
+) -> Result<bool> {
+    let mut hash = match format {
+        sley::ObjectFormat::Sha1 => PayloadHash::Sha1(Sha1::new()),
+        sley::ObjectFormat::Sha256 => PayloadHash::Sha256(Sha256::new()),
+    };
+    hash.update(format!("blob {size}\0").as_bytes());
+    let mut decoder = Decompress::new(true);
+    let mut compressed = vec![0u8; LOOSE_INFLATE_INPUT_CHUNK];
+    let mut buf = vec![0u8; LOOSE_INFLATE_OUTPUT_CHUNK];
+    let mut remaining = size;
+    let (mut start, mut end) = (0, 0);
+    let mut eof = false;
+    loop {
+        if start == end && !eof {
+            end = input.read(&mut compressed)?;
+            start = 0;
+            eof = end == 0;
+        }
+        let before_in = decoder.total_in();
+        let before_out = decoder.total_out();
+        let status = decoder.decompress(
+            &compressed[start..end],
+            &mut buf,
+            if eof {
+                FlushDecompress::Finish
+            } else {
+                FlushDecompress::None
+            },
+        )?;
+        let consumed = (decoder.total_in() - before_in) as usize;
+        let n = (decoder.total_out() - before_out) as usize;
+        start += consumed;
+        ensure!(
+            n as u64 <= remaining,
+            "packed Git object exceeds declared size"
+        );
+        remaining -= n as u64;
+        hash.update(&buf[..n]);
+        out.write_all(&buf[..n])?;
+        if status == Status::StreamEnd {
+            break;
+        }
+        ensure!(
+            consumed != 0 || n != 0,
+            "truncated packed Git object zlib stream"
+        );
+    }
+    ensure!(remaining == 0, "truncated packed Git object");
+    ensure!(
+        hash.hex() == oid.to_string(),
+        "packed Git object digest mismatch"
+    );
+    Ok(true)
+}
+
 fn hex_digest(bytes: &[u8]) -> String {
     use std::fmt::Write;
     let mut out = String::with_capacity(2 * bytes.len());
@@ -469,6 +533,67 @@ mod tests {
         encoder.write_all(raw).unwrap();
         std::fs::write(path, encoder.finish().unwrap()).unwrap();
         (root, oid)
+    }
+
+    #[test]
+    fn packed_stream_checks_size_digest_and_complete_zlib_member() {
+        for format in [ObjectFormat::Sha1, ObjectFormat::Sha256] {
+            let payload = vec![71; 1024 * 1024 + 13];
+            let mut canonical = format!("blob {}\0", payload.len()).into_bytes();
+            canonical.extend_from_slice(&payload);
+            let hex = match format {
+                ObjectFormat::Sha1 => hex_digest(&Sha1::digest(&canonical)),
+                ObjectFormat::Sha256 => hex_digest(&Sha256::digest(&canonical)),
+            };
+            let oid = sley::ObjectId::from_hex(format, &hex).unwrap();
+            let mut encoder = ZlibEncoder::new(Vec::new(), Compression::default());
+            encoder.write_all(&payload).unwrap();
+            let compressed = encoder.finish().unwrap();
+            let mut adjacent = compressed.clone();
+            adjacent.extend_from_slice(b"following pack entries are outside this member");
+            let mut out = Vec::new();
+            assert!(
+                stream_packed(
+                    &mut adjacent.as_slice(),
+                    payload.len() as u64,
+                    format,
+                    &oid,
+                    &mut out
+                )
+                .unwrap()
+            );
+            assert_eq!(out, payload);
+            for missing in 1..=4 {
+                let truncated = &compressed[..compressed.len() - missing];
+                assert!(
+                    stream_packed(
+                        &mut &*truncated,
+                        payload.len() as u64,
+                        format,
+                        &oid,
+                        io::sink()
+                    )
+                    .is_err()
+                );
+            }
+            for size in [payload.len() as u64 - 1, payload.len() as u64 + 1] {
+                assert!(
+                    stream_packed(&mut compressed.as_slice(), size, format, &oid, io::sink())
+                        .is_err()
+                );
+            }
+            let wrong = sley::ObjectId::from_hex(format, &"0".repeat(format.hex_len())).unwrap();
+            assert!(
+                stream_packed(
+                    &mut compressed.as_slice(),
+                    payload.len() as u64,
+                    format,
+                    &wrong,
+                    io::sink()
+                )
+                .is_err()
+            );
+        }
     }
 
     #[test]

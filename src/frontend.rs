@@ -29,7 +29,11 @@ pub fn run(
         if let Some(helper) = basename.strip_prefix("git-") {
             args.insert(0, helper.to_owned());
         }
-        sley_cli::blob_stream::with_blob_streamer(copy_loose_blob, || sley_cli::run(args))
+        sley_cli::blob_stream::with_blob_streamer(copy_loose_blob, || {
+            sley_cli::blob_stream::with_packed_blob_streamer(copy_packed_blob, || {
+                sley_cli::run(args)
+            })
+        })
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,
@@ -76,5 +80,30 @@ fn copy_loose_blob(
                 sley::GitError::InvalidObject(format!("corrupt loose object '{oid}': {error:#}"))
             }
         }
+    })
+}
+
+fn copy_packed_blob(
+    input: &mut dyn std::io::Read,
+    size: u64,
+    format: sley::ObjectFormat,
+    oid: &sley::ObjectId,
+    out: &mut dyn std::io::Write,
+) -> sley::Result<bool> {
+    crate::grit::stream_packed(input, size, format, oid, out).map_err(|error| {
+        if let Some(error) = error.downcast_ref::<std::io::Error>() {
+            if error.raw_os_error().is_some()
+                || matches!(
+                    error.kind(),
+                    std::io::ErrorKind::BrokenPipe
+                        | std::io::ErrorKind::WriteZero
+                        | std::io::ErrorKind::PermissionDenied
+                        | std::io::ErrorKind::Interrupted
+                )
+            {
+                return sley::GitError::from(std::io::Error::new(error.kind(), error.to_string()));
+            }
+        }
+        sley::GitError::InvalidObject(format!("corrupt packed object '{oid}': {error:#}"))
     })
 }

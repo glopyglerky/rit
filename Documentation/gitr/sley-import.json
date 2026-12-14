@@ -226,8 +226,8 @@
     {
       "path": "crates/sley-cli/src/blob_stream.rs",
       "origin": "Independent native embedding adapter, MIT OR Apache-2.0.",
-      "sha256": "c3300ec4c93d9ae10cd719d494c5c0b5dc35d2c797440c338e30959f37a55566",
-      "change": "Independently authored scoped function-pointer adapter and restoration tests. MIT OR Apache-2.0."
+      "sha256": "70312366b8cf5dc879952dee78701f166512beba97f6e19b805b70a2e9772ea2",
+      "change": "Independently authored scoped function-pointer adapter and restoration tests. MIT OR Apache-2.0. Add an invocation-scoped packed-entry callback alongside the loose reader."
     },
     {
       "path": "crates/sley-cli/src/checkout_reset.rs",
@@ -391,10 +391,10 @@
     },
     {
       "path": "crates/sley-cli/src/commands/cat_file.rs",
-      "sha256": "aa00488f7f5121817ff555e11d3d8c2b4ce1aca5ffa019c2115480ea96827763",
+      "sha256": "3a50b5a40ef1bd4cffca336ae8ef8708931fed00283d9ced179e14c8cb48d115",
       "upstream_blob": "c4acb22c1c0db02808eb44932f86aeb4f0246b4c",
       "upstream_sha256": "b79a76f70a09e015dfb041b14b29f1a2ba6ff7aed9b1831e90075d0c56dbc767",
-      "change": "After native argument and replacement resolution, stream applicable primary loose blobs through the scoped embedding reader. Retain ordinary pack, tag, filter and mailmap behavior."
+      "change": "After native argument and replacement resolution, stream applicable primary loose blobs through the scoped embedding reader. Retain ordinary pack, tag, filter and mailmap behavior. Stream eligible direct packed blobs after native resolution. Keep delta, alternate, tag, duplicate-loose and transformed handling."
     },
     {
       "path": "crates/sley-cli/src/commands/checkout.rs",
@@ -2686,7 +2686,7 @@
     },
     {
       "path": "crates/sley-odb/src/pack.rs",
-      "sha256": "35e0106042d53de9effb42a577a620ec08b522fb9030dfcc7145df42f2432805",
+      "sha256": "4c6f184952c8ca46cdaa340e63480e2703a2a373d591afeae2fe6152b03ce7e6",
       "upstream_blob": "5ae8287ca10df0cf37f33716b324fae1756eb66e",
       "upstream_sha256": "04ab08d11dd17ea9a723f210a460ccf170a261f9c38cedf9eab6960c4b70aa42",
       "overlays": [
@@ -2695,7 +2695,7 @@
           "blob": "f337b426d89abd76c20846dfcd18b999fa1a7475"
         }
       ],
-      "change": "Import selected pack reader and storage updates using the existing dependency resolution. Expose exact primary loose path only when no pack candidate wins, preserving existing object source precedence."
+      "change": "Import selected pack reader and storage updates using the existing dependency resolution. Expose exact primary loose path only when no pack candidate wins, preserving existing object source precedence. Offer direct primary packed blob payloads through bounded positional reads on the pinned descriptor. Decline deltas, non-blobs and duplicate loose copies."
     },
     {
       "path": "crates/sley-odb/src/reachability.rs",
