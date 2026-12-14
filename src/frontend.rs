@@ -83,7 +83,7 @@ fn copy_loose_blob(
     })
 }
 
-fn copy_packed_blob(
+pub(crate) fn copy_packed_blob(
     input: &mut dyn std::io::Read,
     size: u64,
     format: sley::ObjectFormat,

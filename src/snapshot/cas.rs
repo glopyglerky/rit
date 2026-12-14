@@ -38,6 +38,20 @@ impl Snapshot {
         };
         let engine = if crate::grit::stream_repo(self.source_repository(), &oid, &mut content)? {
             "grit-loose"
+        } else if self.source_repository().object_database().copy_primary_packed_blob(
+            &entry.oid,
+            &mut content,
+            |input, size, sink| {
+                crate::frontend::copy_packed_blob(
+                    input,
+                    size,
+                    self.source_repository().object_format(),
+                    &entry.oid,
+                    sink,
+                )
+            },
+        )? {
+            "grit-packed"
         } else {
             let blob = read_verified(
                 self.source_repository(),

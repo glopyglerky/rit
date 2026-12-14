@@ -20,8 +20,9 @@ after the sink has received bytes.
 Rit uses one resolved repository to look for loose blobs, including common
 object directories in linked worktrees. The internal Grit reader returns
 `false` before output for a missing loose file or a different object kind.
-Rit uses its verified Sley reader for packed and delta blobs, subject to the
-existing 64 MiB decoded snapshot limit. The snapshot reader rejects ambient
+Direct primary packed blobs stream through the same pinned reader as typed
+blob output. Other packed and delta blobs fall back to the verified Sley
+reader with its existing 64 MiB decoded snapshot limit. The snapshot reader rejects ambient
 object-directory overrides, disables replacements, leaves symlink payloads
 intact and never fetches missing data. An error during streaming aborts the
 export with no second attempt through a different reader.
@@ -87,10 +88,9 @@ persistent process-wide reader policy. Interrupted or corrupt stdout output
 can contain a prefix, as with other streaming commands. An error never causes
 the command to replay a second reader into the same output stream.
 
-
 ## Direct packed blobs
 
-Ordinary typed blob output can also stream a primary packed entry when that
+Typed blob output and snapshot export can stream a primary packed entry when that
 entry is an undeltified blob and no primary loose copy exists. Sley's lookup
 pins the pack and its index before positional reads. The reader uses that
 pinned descriptor, bounds input before the pack checksum and parses the entry
