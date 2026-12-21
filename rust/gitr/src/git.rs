@@ -201,15 +201,8 @@ fn isolated_options() -> gix::open::Options {
 }
 
 fn discover_native(path: &Path) -> gix::Result<gix::Repository> {
-    gix::ThreadSafeRepository::discover_opts(
-        path,
-        Default::default(),
-        gix::sec::trust::Mapping {
-            full: isolated_options(),
-            reduced: isolated_options(),
-        },
-    )
-    .map(|repo| repo.to_thread_local())
+    gix::ThreadSafeRepository::discover_opts(path, Default::default(), |_, _| isolated_options())
+        .map(|repo| repo.to_thread_local())
 }
 
 /// Discover from the current directory without loading global config or helpers.

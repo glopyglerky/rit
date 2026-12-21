@@ -2,7 +2,7 @@
 name = "gitr"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.99.1"
+rust-version = "1.100.1"
 license = "GPL-2.0-only"
 description = "Rust Git tooling with verified large-file storage and GitHub-compatible protocols"
 repository = "https://github.com/glopyglerky/gitr"
@@ -15,9 +15,9 @@ publish = false
 anyhow = "1.0"
 clap = { version = "4.6", features = ["derive"] }
 fastcdc = "=5.0.0"
-gix = { version = "=0.90.0", default-features = false, features = ["max-performance", "revision", "status", "sha1", "sha256"] }
+gix = { version = "=0.91.0", default-features = false, features = ["max-performance", "revision", "status", "sha1", "sha256"] }
 ignore = "0.4"
-redb = "=4.5.0"
+redb = "=5.0.1"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 sha2 = "0.11"
