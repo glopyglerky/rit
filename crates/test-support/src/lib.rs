@@ -38,7 +38,7 @@ pub fn guest(kind: Guest) -> Vec<u8> {
     let mut emit=|i: Instruction<'_>| {f.instruction(&i);};
     match kind {
         Guest::Echo => {for i in [I32Const(0),I32Const(0),Call(0),Call(1),Drop,I32Const(0),Call(0),Call(2),Drop] {emit(i);}},
-        Guest::Fresh => {for i in [GlobalGet(0),I32Const(1),I32Add,GlobalSet(0),I32Const(0),GlobalGet(0),I32Store8(MemArg{offset:0,align:0,memory_index:0}),I32Const(0),I32Const(1),Call(0),Drop] {emit(i);}},
+        Guest::Fresh => {for i in [GlobalGet(0),I32Const(1),I32Add,GlobalSet(0),I32Const(0),GlobalGet(0),I32Store8(MemArg{offset:0,align:0,target:wasm_encoder::MemArgTarget::Memory(0),ordering:None}),I32Const(0),I32Const(1),Call(0),Drop] {emit(i);}},
         Guest::Failure(_)|Guest::Trap => {for i in [I32Const(0),I32Const(7),Call(0),Drop] {emit(i);}},
         Guest::Spin => {for i in [Loop(BlockType::Empty),Br(0),End] {emit(i);}},
         Guest::Grow => {for i in [I32Const(10000),MemoryGrow(0),Drop] {emit(i);}},

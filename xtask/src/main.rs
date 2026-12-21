@@ -225,7 +225,7 @@ fn omdb_pin(m: &Value, l: &Value) -> Result<()> {
     Ok(())
 }
 fn parse(p: &Path) -> Result<Value> {
-    Ok(fs::read_to_string(p)?.parse()?)
+    Ok(toml::from_str(&fs::read_to_string(p)?)?)
 }
 fn active_path(name: &str) -> Result<()> {
     if RETIRED.iter().any(|p| name.starts_with(p)) {
@@ -436,7 +436,7 @@ fn main() -> ExitCode {
 mod tests {
     use super::*;
     fn value(s: &str) -> Value {
-        s.parse().unwrap()
+        toml::from_str(s).unwrap()
     }
     #[test]
     fn retired_paths() {

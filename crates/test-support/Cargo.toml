@@ -5,5 +5,5 @@ edition = "2024"
 license = "MIT OR Apache-2.0"
 publish = false
 [dependencies]
-wasm-encoder = "=0.228.0"
+wasm-encoder = "=0.264.0"
 [workspace]
