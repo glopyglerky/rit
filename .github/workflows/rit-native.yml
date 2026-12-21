@@ -61,20 +61,20 @@ jobs:
           sudo apt-get install --yes --no-install-recommends build-essential libcurl4-openssl-dev libexpat1-dev libpcre2-dev libssl-dev zlib1g-dev
       # Stock Rust compiles only these two dependency-free orchestration files.
       - name: Prepare orchestration compiler
-        run: rustup toolchain install 1.99.1 --profile minimal
+        run: rustup toolchain install 1.100.1 --profile minimal
       - name: Compile bundle verifier
-        run: rustup run 1.99.1 rustc --edition=2024 ci/bluefe_bundle.rs -o "${{ runner.temp }}/rit-bluefe-bundle-helper"
+        run: rustup run 1.100.1 rustc --edition=2024 ci/bluefe_bundle.rs -o "${{ runner.temp }}/rit-bluefe-bundle-helper"
       - name: Compile native qualification coordinator
-        run: rustup run 1.99.1 rustc --edition=2024 ci/qualify_native.rs -o "${{ runner.temp }}/rit-qualify-native"
+        run: rustup run 1.100.1 rustc --edition=2024 ci/qualify_native.rs -o "${{ runner.temp }}/rit-qualify-native"
       - name: Compile archive validator tests with the orchestration compiler
-        run: rustup run 1.99.1 rustc --edition=2024 --test ci/qualify_native.rs -o "${{ runner.temp }}/rit-qualify-native-tests"
+        run: rustup run 1.100.1 rustc --edition=2024 --test ci/qualify_native.rs -o "${{ runner.temp }}/rit-qualify-native-tests"
       - name: Test archive validation before downloading the compiler
         run: '"${{ runner.temp }}/rit-qualify-native-tests"'
       - name: Build and verify the external Git 2.55.0 test oracle
         run: '"${{ runner.temp }}/rit-qualify-native" build-oracle'
       - name: Download the pinned produced compiler bundle
         # Official actions/download-artifact v4.3.0, pinned to its release commit.
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           artifact-ids: ${{ env.RIT_BLUEFE_ARTIFACT_ID }}
           merge-multiple: true
@@ -115,7 +115,7 @@ jobs:
         run: '"${{ runner.temp }}/rit-qualify-native" benchmark'
       - name: Preserve qualification logs and exact dependency locks
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rit-native-qualification-${{ github.run_id }}-${{ github.run_attempt }}
           path: |

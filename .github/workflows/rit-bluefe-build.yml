@@ -36,9 +36,9 @@ jobs:
       # This stock compiler builds only the dependency-free orchestration helper.
       # It never compiles Rit, its dependencies, or the produced BlueFe source.
       - name: Prepare orchestration compiler
-        run: rustup toolchain install 1.99.1 --profile minimal
+        run: rustup toolchain install 1.100.1 --profile minimal
       - name: Compile Rust orchestration helper
-        run: rustup run 1.99.1 rustc --edition=2024 ci/bluefe_bundle.rs -o "${{ runner.temp }}/rit-bluefe-bundle-helper"
+        run: rustup run 1.100.1 rustc --edition=2024 ci/bluefe_bundle.rs -o "${{ runner.temp }}/rit-bluefe-bundle-helper"
       - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
         id: toolchain-cache
         with:
@@ -87,7 +87,7 @@ jobs:
           key: ${{ steps.toolchain-cache.outputs.cache-primary-key }}
       - name: Archive the self-contained Linux compiler bundle
         run: '"${{ runner.temp }}/rit-bluefe-bundle-helper" archive'
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         id: bundle_artifact
         with:
           name: rit-bluefe-7005dc02-lustr-6339fbb1-ubuntu24-x86_64
