@@ -61,13 +61,13 @@ jobs:
           sudo apt-get install --yes --no-install-recommends build-essential libcurl4-openssl-dev libexpat1-dev libpcre2-dev libssl-dev zlib1g-dev
       # Stock Rust compiles only these two dependency-free orchestration files.
       - name: Prepare orchestration compiler
-        run: rustup toolchain install 1.100.1 --profile minimal
+        run: rustup toolchain install 1.101.0 --profile minimal
       - name: Compile bundle verifier
-        run: rustup run 1.100.1 rustc --edition=2024 ci/bluefe_bundle.rs -o "${{ runner.temp }}/rit-bluefe-bundle-helper"
+        run: rustup run 1.101.0 rustc --edition=2024 ci/bluefe_bundle.rs -o "${{ runner.temp }}/rit-bluefe-bundle-helper"
       - name: Compile native qualification coordinator
-        run: rustup run 1.100.1 rustc --edition=2024 ci/qualify_native.rs -o "${{ runner.temp }}/rit-qualify-native"
+        run: rustup run 1.101.0 rustc --edition=2024 ci/qualify_native.rs -o "${{ runner.temp }}/rit-qualify-native"
       - name: Compile archive validator tests with the orchestration compiler
-        run: rustup run 1.100.1 rustc --edition=2024 --test ci/qualify_native.rs -o "${{ runner.temp }}/rit-qualify-native-tests"
+        run: rustup run 1.101.0 rustc --edition=2024 --test ci/qualify_native.rs -o "${{ runner.temp }}/rit-qualify-native-tests"
       - name: Test archive validation before downloading the compiler
         run: '"${{ runner.temp }}/rit-qualify-native-tests"'
       - name: Build and verify the external Git 2.55.0 test oracle
