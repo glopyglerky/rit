@@ -137,6 +137,11 @@ impl<'a> DeltaIndex<'a> {
                         best_len = len;
                         best_offset = candidate;
                     }
+                    // No later candidate can match more than the remaining target.
+                    // Keep the first equally long match, as the original scan did.
+                    if best_len == target.len() - pos {
+                        break;
+                    }
                 }
             }
 
