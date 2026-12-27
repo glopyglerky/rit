@@ -359,13 +359,18 @@ where
         }
     }
 
-    fn finish(self, output: PackDigestWriter<'_, impl Write>) -> Result<PackWriteSummary> {
+    fn check_complete(&self) -> Result<()> {
         if self.leftover.is_some() || self.yielded != u64::from(self.object_count) {
             return Err(GitError::count_mismatch(
                 u64::from(self.object_count),
                 self.yielded,
             ));
         }
+        Ok(())
+    }
+
+    fn finish(self, output: PackDigestWriter<'_, impl Write>) -> Result<PackWriteSummary> {
+        self.check_complete()?;
         let (checksum, pack_size) = output.finish()?;
         let index = PackIndex::write_v2(self.format, &self.index_entries, &checksum)?;
         Ok(PackWriteSummary {
@@ -846,6 +851,85 @@ impl PackFile {
             pack_size,
             peak_working_set_bytes: 0,
         })
+    }
+
+    /// Emit a complete, undeltified transfer in input order. Returns the
+    /// trailer and the total bytes written, with no on-disk index or CRCs.
+    /// As with the indexed source writer, the source must verify each object
+    /// against its ID before returning it. Discard partial output on error.
+    /// Only one decoded object, a compressor, a bounded output buffer and
+    /// the duplicate-ID set are retained. There is no source lookahead.
+    pub fn write_wire_pack<W, I, F>(
+        selected: I,
+        count: u32,
+        format: ObjectFormat,
+        decoded_limit: ByteBudget,
+        read_object: F,
+        writer: &mut W,
+        cancel: CancelFlag<'_>,
+    ) -> Result<(ObjectId, u64)>
+    where
+        W: Write,
+        I: IntoIterator<Item = ObjectId>,
+        F: FnMut(&ObjectId) -> Result<Arc<EncodedObject>>,
+    {
+        cancel.check()?;
+        let mut stream = SourcePackStream::new(
+            selected.into_iter(),
+            count,
+            format,
+            PackWriteLimits::new().with_decoded_object(decoded_limit),
+            read_object,
+        );
+        let mut output = PackDigestWriter::new(writer, format);
+        let mut buf = Vec::with_capacity(64 * 1024);
+        buf.extend_from_slice(b"PACK");
+        buf.extend_from_slice(&2u32.to_be_bytes());
+        buf.extend_from_slice(&count.to_be_bytes());
+        let mut deflater = Compress::new(
+            Compression::new(PackWriteOptions::new().compression_level),
+            true,
+        );
+        loop {
+            cancel.check()?;
+            let Some(entry) = stream.pull()? else { break };
+            // Leave room for the longest possible entry header (ten bytes)
+            // and at least one output byte. Batch short entries together.
+            if buf.capacity() - buf.len() < 16 {
+                output.write_pack_bytes(&buf)?;
+                buf.clear();
+            }
+            let body = &entry.object.body;
+            write_entry_header(&mut buf, entry.object.object_type, body.len() as u64);
+            if stream.yielded > 1 {
+                // Each entry is an independent zlib stream.
+                deflater.reset();
+            }
+            loop {
+                cancel.check()?;
+                let pos = deflater.total_in() as usize;
+                let used = buf.len();
+                let status = deflater
+                    .compress_vec(&body[pos..], &mut buf, FlushCompress::Finish)
+                    .map_err(|err| {
+                        GitError::InvalidObject(format!("zlib compression failed: {err}"))
+                    })?;
+                if status == Status::StreamEnd {
+                    if deflater.total_in() != body.len() as u64 {
+                        return Err(GitError::InvalidObject("incomplete zlib entry".into()));
+                    }
+                    break;
+                }
+                if pos == deflater.total_in() as usize && used == buf.len() {
+                    return Err(GitError::InvalidObject("zlib made no progress".into()));
+                }
+                output.write_pack_bytes(&buf)?;
+                buf.clear();
+            }
+        }
+        stream.check_complete()?;
+        output.write_pack_bytes(&buf)?;
+        output.finish()
     }
 
     pub fn write_undeltified_from_source_to_writer<W, I, F>(
@@ -2118,4 +2202,111 @@ pub fn write_bitmap(
         writer.add_commit(*commit_position, *commit_index_position, reachable)?;
     }
     writer.write()
+}
+
+#[cfg(test)]
+mod wire_pack_tests {
+    use super::*;
+
+    #[test]
+    fn transfer_matches_indexed_pack_and_releases_each_object() {
+        struct Sink(Vec<u8>);
+        impl Write for Sink {
+            fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+                assert!(bytes.len() <= 64 * 1024);
+                let count = bytes.len().min(113);
+                self.0.extend_from_slice(&bytes[..count]);
+                Ok(count)
+            }
+            fn flush(&mut self) -> std::io::Result<()> {
+                Ok(())
+            }
+        }
+
+        let mut seed = 13u32;
+        let mut random = |size: usize| {
+            let body: Vec<u8> = (0..size)
+                .map(|_| {
+                    seed ^= seed << 13;
+                    seed ^= seed >> 17;
+                    seed ^= seed << 5;
+                    seed as u8
+                })
+                .collect();
+            Arc::new(EncodedObject::new(ObjectType::Blob, body))
+        };
+        let mut objects = vec![random(0), random(1), random(65525), random(257 * 1024 + 11)];
+        objects.push(Arc::new(EncodedObject::new(
+            ObjectType::Blob,
+            vec![42; 400_000],
+        )));
+        objects.extend((0..500).map(|i| random(120 + i % 30)));
+        for format in [ObjectFormat::Sha1, ObjectFormat::Sha256] {
+            let ids: Vec<_> = objects
+                .iter()
+                .map(|o| o.object_id(format).unwrap())
+                .collect();
+            let mut expected = Vec::new();
+            let mut source = objects.iter();
+            let reference = PackFile::write_undeltified_from_source_to_writer(
+                ids.iter().copied(),
+                ids.len() as u32,
+                format,
+                &PackWriteOptions::new(),
+                PackWriteLimits::new(),
+                |_| Ok(source.next().unwrap().clone()),
+                &mut expected,
+            )
+            .unwrap();
+            let mut sink = Sink(Vec::new());
+            let mut at = 0;
+            let (checksum, size) = PackFile::write_wire_pack(
+                ids.iter().copied(),
+                ids.len() as u32,
+                format,
+                ByteBudget::new(400_000),
+                |id| {
+                    if at > 0 {
+                        assert_eq!(Arc::strong_count(&objects[at - 1]), 1);
+                    }
+                    assert_eq!(id, &ids[at]);
+                    at += 1;
+                    Ok(objects[at - 1].clone())
+                },
+                &mut sink,
+                CancelFlag::never(),
+            )
+            .unwrap();
+            assert_eq!(checksum, reference.checksum);
+            assert_eq!(size, reference.pack_size);
+            assert!(sink.0 == expected);
+        }
+    }
+
+    #[test]
+    fn transfer_refuses_invalid_plans_and_io_errors() {
+        let format = ObjectFormat::Sha1;
+        let blob = Arc::new(EncodedObject::new(ObjectType::Blob, vec![1]));
+        let id = blob.object_id(format).unwrap();
+        let other = blob.object_id(ObjectFormat::Sha256).unwrap();
+        let run = |ids: Vec<ObjectId>, count, limit, sink: &mut &mut [u8]| {
+            PackFile::write_wire_pack(
+                ids,
+                count,
+                format,
+                ByteBudget::new(limit),
+                |_| Ok(blob.clone()),
+                sink,
+                CancelFlag::never(),
+            )
+        };
+        let mut out = [0u8; 80];
+        assert!(run(vec![id], 2, 1, &mut &mut out[..]).is_err());
+        assert!(run(vec![id], 0, 1, &mut &mut out[..]).is_err());
+        assert!(run(vec![id, id], 2, 1, &mut &mut out[..]).is_err());
+        assert!(run(vec![other], 1, 1, &mut &mut out[..]).is_err());
+        assert!(run(vec![id], 1, 0, &mut &mut out[..]).is_err());
+        assert!(run(vec![id], 1, 1, &mut &mut out[..8]).is_err());
+        assert_eq!(run(vec![], 0, 0, &mut &mut out[..]).unwrap().1, 32);
+    }
 }

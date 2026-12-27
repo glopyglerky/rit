@@ -2897,52 +2897,65 @@ impl EwahBitmap {
     /// This is the inverse of [`EwahBitmap::from_words`] for the bits the
     /// bitmap actually covers and is primarily used to validate roundtrips.
     pub fn to_words(&self) -> Result<Vec<u64>> {
+        let required_words = (self.bit_size as usize).div_ceil(64);
         let mut out = Vec::new();
+        self.visit_blocks(|_, fill, run, literals| {
+            out.resize(out.len() + run, if fill { EWAH_ALL_ONES } else { 0 });
+            out.extend_from_slice(literals);
+        })?;
+        out.resize(required_words, 0);
+        Ok(out)
+    }
+
+    /// Returns the sorted set bit positions covered by this bitmap.
+    /// Zero runs are skipped without allocating or scanning expanded words.
+    pub fn to_positions(&self) -> Result<Vec<u32>> {
+        let mut positions = Vec::new();
+        self.visit_blocks(|start, fill, run, literals| {
+            if fill && run != 0 {
+                let first = (start as u64) * 64;
+                let end = (((start + run) as u64) * 64).min(u64::from(self.bit_size));
+                positions.extend(first as u32..end as u32);
+            }
+            for (index, &word) in literals.iter().enumerate() {
+                let base = ((start + run + index) as u64) * 64;
+                let mut remaining = word;
+                while remaining != 0 {
+                    let position = base + u64::from(remaining.trailing_zeros());
+                    if position < u64::from(self.bit_size) {
+                        positions.push(position as u32);
+                    }
+                    remaining &= remaining - 1;
+                }
+            }
+        })?;
+        Ok(positions)
+    }
+
+    // Borrow compressed literals and cap each run to the declared logical
+    // length. Still validate every encoded block after reaching that length.
+    fn visit_blocks(&self, mut visit: impl FnMut(usize, bool, usize, &[u64])) -> Result<()> {
+        let required_words = (self.bit_size as usize).div_ceil(64);
         let mut word_idx = 0usize;
+        let mut logical = 0usize;
         while word_idx < self.words.len() {
             let rlw = self.words[word_idx];
-            let run_bit = rlw & 1;
-            let run_words = (rlw >> 1) & EWAH_MAX_RUNNING_LEN;
+            let run = ((rlw >> 1) & EWAH_MAX_RUNNING_LEN) as usize;
             let literal_words = (rlw >> 33) as usize;
             word_idx += 1;
-            let fill = if run_bit == 1 { EWAH_ALL_ONES } else { 0 };
-            for _ in 0..run_words {
-                out.push(fill);
-            }
             let literal_end = word_idx
                 .checked_add(literal_words)
                 .filter(|end| *end <= self.words.len())
                 .ok_or_else(|| {
                     GitError::InvalidFormat("EWAH literal words extend past word table".into())
                 })?;
-            out.extend_from_slice(&self.words[word_idx..literal_end]);
+            let run = run.min(required_words - logical);
+            let take = literal_words.min(required_words - logical - run);
+            visit(logical, rlw & 1 == 1, run, &self.words[word_idx..word_idx + take]);
+            logical += run + take;
             word_idx = literal_end;
         }
-        let required_words = (self.bit_size as usize).div_ceil(64);
-        if out.len() < required_words {
-            out.resize(required_words, 0);
-        }
-        out.truncate(required_words);
-        Ok(out)
-    }
-
-    /// Returns the sorted set bit positions covered by this bitmap.
-    pub fn to_positions(&self) -> Result<Vec<u32>> {
-        let words = self.to_words()?;
-        let mut positions = Vec::new();
-        for (word_index, word) in words.iter().enumerate() {
-            let mut remaining = *word;
-            while remaining != 0 {
-                let bit = remaining.trailing_zeros();
-                let position = (word_index as u64) * 64 + u64::from(bit);
-                if position < u64::from(self.bit_size) {
-                    // position always fits in u32 because bit_size is u32.
-                    positions.push(position as u32);
-                }
-                remaining &= remaining - 1;
-            }
-        }
-        Ok(positions)
+        Ok(())
     }
 
     /// Serialises the bitmap to git's on-disk EWAH byte layout: `bit_size`
@@ -3193,5 +3206,69 @@ mod borrowed_index_access {
         assert_eq!(owned.find(&oid), None);
         assert_eq!(owned.lookup_at(0), None);
         assert_eq!(borrowed.find(&oid), None);
+    }
+}
+
+#[cfg(test)]
+mod compressed_bitmap_iteration {
+    use super::*;
+
+    #[test]
+    fn positions_match_dense_reference_for_mixed_runs_and_partial_words() {
+        let mut seed = 0x123456789abcdef0u64;
+        let mut words = Vec::new();
+        for i in 0..513 {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            words.push(match i % 11 { 0..=4 => 0, 5..=7 => u64::MAX, _ => seed });
+        }
+        for bits in [0, 1, 63, 64, 65, 191, 192, 193, 1023, 1024, 1025, 32799] {
+            let bitmap = EwahBitmap::from_words(bits, &words).expect("encode");
+            let expected = (0..bits)
+                .filter(|&bit| words[(bit / 64) as usize] & (1 << (bit % 64)) != 0)
+                .collect::<Vec<_>>();
+            assert_eq!(bitmap.to_positions().expect("positions"), expected);
+            assert_eq!(bitmap.to_words().expect("words"), words[..(bits as usize).div_ceil(64)]);
+        }
+    }
+
+    #[test]
+    fn oversized_encoded_runs_are_bounded_by_declared_bits() {
+        for bit_size in [0, 1, 63, 64, 65, 128] {
+            for fill in [0, 1] {
+                let bitmap = EwahBitmap {
+                    bit_size,
+                    words: vec![(EWAH_MAX_RUNNING_LEN << 1) | fill],
+                    rlw_position: 0,
+                };
+                let value = if fill == 0 { 0 } else { u64::MAX };
+                assert_eq!(bitmap.to_words().expect("bounded words"), vec![value; (bit_size as usize).div_ceil(64)]);
+                assert_eq!(bitmap.to_positions().expect("bounded positions"), if fill == 0 { Vec::new() } else { (0..bit_size).collect() });
+            }
+        }
+        let bitmap = EwahBitmap { bit_size: u32::MAX, words: vec![EWAH_MAX_RUNNING_LEN << 1], rlw_position: 0 };
+        assert!(bitmap.to_positions().expect("sparse maximum width").is_empty());
+    }
+
+    #[test]
+    fn trailing_blocks_still_validate_after_declared_end() {
+        let mut bitmap = EwahBitmap { bit_size: 1, words: vec![3, 1 << 33], rlw_position: 1 };
+        assert!(bitmap.to_words().is_err());
+        assert!(bitmap.to_positions().is_err());
+        bitmap.words.push(u64::MAX);
+        assert_eq!(bitmap.to_words().expect("trailing literal"), [u64::MAX]);
+        assert_eq!(bitmap.to_positions().expect("trailing literal"), [0]);
+        // A one-run beyond the last partial word must not wrap the position.
+        bitmap.bit_size = u32::MAX;
+        bitmap.words = vec![EWAH_MAX_RUNNING_LEN << 1, 3];
+        assert!(bitmap.to_positions().expect("no wrapped positions").is_empty());
+    }
+
+    #[test]
+    fn absent_encoded_tail_remains_zero() {
+        let bitmap = EwahBitmap { bit_size: 130, words: vec![1 << 33, 2], rlw_position: 0 };
+        assert_eq!(bitmap.to_words().expect("zero tail"), [2, 0, 0]);
+        assert_eq!(bitmap.to_positions().expect("zero tail"), [1]);
     }
 }
