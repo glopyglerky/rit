@@ -2924,10 +2924,10 @@
     },
     {
       "path": "crates/sley-pack/src/write.rs",
-      "sha256": "8425ea1addcd61d2855e31746dd8ccbf530c3b52da3dffd1d3d4a8b94b1464f0",
+      "sha256": "da08945551a4bd6842a43a9da17d0c522772428c66ac0e368b67622aad4e28d7",
       "upstream_blob": "325ca0a3e06d98d52b1d252ef3bdb9e693b68dca",
       "upstream_sha256": "98d8a89d21c84617e2049086a340900fcaf0c7ed15b98888b18c024362da279a",
-      "change": "Stream independent zlib members through one resettable encoder and a bounded output buffer. Avoid creating an unused local pack index for transfers. Exercise byte parity, object lifetimes and failed writes."
+      "change": "Stream independent zlib members through one resettable encoder and a 65,515-byte output buffer aligned to Git sideband frames. Avoid creating an unused local pack index for transfers. Exercise byte parity, object lifetimes and failed writes."
     },
     {
       "path": "crates/sley-pack/tests/bounded_read.rs",

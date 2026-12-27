@@ -60,8 +60,9 @@ this bitmap operation and do not establish a full Git fetch speedup.
 A Git fetch needs the wire pack and its trailer. The recipient builds its
 index. The ordinary indexed writer remains available for local persistence.
 `PackFile::write_wire_pack` emits undeltified entries in selected order with
-one resettable compressor, coalescing short outputs and draining a 64 KiB
-buffer for large entries. It enforces distinct IDs, the declared count and
+one resettable compressor, coalescing short outputs and draining a 65,515-byte
+buffer for large entries. Each full buffer fits one Git sideband data frame.
+It enforces distinct IDs, the declared count and
 a per-object size bound. Its source callback must authenticate the requested
 object. One source object can be live at a time inside the writer. The set of
 seen IDs still scales with the object count. On error the recipient must

@@ -882,7 +882,11 @@ impl PackFile {
             read_object,
         );
         let mut output = PackDigestWriter::new(writer, format);
-        let mut buf = Vec::with_capacity(64 * 1024);
+        // One side-band-64k pkt-line fits 65,520 bytes including a
+        // four-byte length and one channel byte. A 64 KiB write would
+        // generate a second packet holding only the final 21 bytes.
+        const DATA_BYTES: usize = 65_520 - 4 - 1;
+        let mut buf = Vec::with_capacity(DATA_BYTES);
         buf.extend_from_slice(b"PACK");
         buf.extend_from_slice(&2u32.to_be_bytes());
         buf.extend_from_slice(&count.to_be_bytes());
@@ -2213,7 +2217,7 @@ mod wire_pack_tests {
         struct Sink(Vec<u8>);
         impl Write for Sink {
             fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
-                assert!(bytes.len() <= 64 * 1024);
+                assert!(bytes.len() <= 65_515);
                 let count = bytes.len().min(113);
                 self.0.extend_from_slice(&bytes[..count]);
                 Ok(count)
