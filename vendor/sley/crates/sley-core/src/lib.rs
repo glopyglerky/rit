@@ -2022,13 +2022,13 @@ pub fn object_id_for_bytes(
         // to feed the digest.
         ObjectFormat::Sha1 => ObjectId::from_raw(format, &sha1_object_digest(object_type, body)),
         ObjectFormat::Sha256 => {
-            let mut framed = Vec::with_capacity(object_type.len() + body.len() + 32);
-            framed.extend_from_slice(object_type.as_bytes());
-            framed.push(b' ');
-            framed.extend_from_slice(body.len().to_string().as_bytes());
-            framed.push(0);
-            framed.extend_from_slice(body);
-            ObjectId::from_raw(format, &sha256(&framed))
+            let mut hasher = Sha256Hasher::new();
+            hasher.update(object_type.as_bytes());
+            hasher.update(b" ");
+            hasher.update(body.len().to_string().as_bytes());
+            hasher.update(&[0]);
+            hasher.update(body);
+            ObjectId::from_raw(format, &hasher.finalize())
         }
     }
 }
@@ -2525,6 +2525,23 @@ mod tests {
         let oid = object_id_for_bytes(ObjectFormat::Sha1, "blob", b"hello\n")
             .expect("known blob should hash as sha1");
         assert_eq!(oid.to_hex(), "ce013625030ba8dba906f756967f9e9ca394464a");
+    }
+
+    #[test]
+    fn streamed_git_identity_matches_the_exact_frame() {
+        for kind in ["blob", "tree", "commit", "tag"] {
+            for len in (0..=130).chain([999, 1000, 65535, 65536, 65537]) {
+                let body = (0..len).map(|i| i as u8).collect::<Vec<_>>();
+                let mut frame = format!("{kind} {len}\0").into_bytes();
+                frame.extend_from_slice(&body);
+                for format in [ObjectFormat::Sha1, ObjectFormat::Sha256] {
+                    assert_eq!(
+                        object_id_for_bytes(format, kind, &body).unwrap(),
+                        digest_bytes(format, &frame).unwrap(),
+                    );
+                }
+            }
+        }
     }
 
     #[test]

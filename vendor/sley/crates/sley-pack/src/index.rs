@@ -266,28 +266,18 @@ impl<'a> PackIndexView<'a> {
         &self.fanout
     }
 
-    pub fn find(&self, oid: &ObjectId) -> Option<PackIndexLookup> {
-        if oid.format() != self.format {
-            return None;
+    fn access(&self) -> PackIndexAccess<'a, '_> {
+        PackIndexAccess {
+            count: self.count,
+            fanout: &self.fanout,
+            bytes: self.bytes,
+            format: self.format,
+            tables: &self.tables,
         }
-        let bucket = usize::from(oid.as_bytes()[0]);
-        let mut start = if bucket == 0 {
-            0
-        } else {
-            self.fanout[bucket - 1] as usize
-        };
-        let mut end = self.fanout[bucket] as usize;
-        let target = oid.as_bytes();
+    }
 
-        while start < end {
-            let mid = start + (end - start) / 2;
-            match self.oid_bytes_at(mid).cmp(target) {
-                std::cmp::Ordering::Less => start = mid + 1,
-                std::cmp::Ordering::Equal => return self.lookup_at(mid),
-                std::cmp::Ordering::Greater => end = mid,
-            }
-        }
-        None
+    pub fn find(&self, oid: &ObjectId) -> Option<PackIndexLookup> {
+        self.access().find(oid)
     }
 
     pub(crate) fn parse_impl(
@@ -491,7 +481,53 @@ impl<'a> PackIndexView<'a> {
         Ok(())
     }
 
-    pub(crate) fn oid_bytes_at(&self, idx: usize) -> &'a [u8] {
+    pub(crate) fn lookup_at(&self, idx: usize) -> Option<PackIndexLookup> {
+        self.access().lookup_at(idx)
+    }
+
+    pub(crate) fn slice(&self, range: Range<usize>) -> &'a [u8] {
+        &self.bytes[range]
+    }
+}
+
+// The hot lookup borrows metadata instead of materializing a public view. In
+// particular, an owned index must not copy its 256-entry fanout for every ODB
+// probe. This follows gix-pack's borrowed index access design; see
+// GIX-REFERENCE.md for the exact source reviewed (no upstream code copied).
+struct PackIndexAccess<'a, 'm> {
+    count: usize,
+    fanout: &'m [u32; 256],
+    bytes: &'a [u8],
+    format: ObjectFormat,
+    tables: &'m PackIndexViewTables,
+}
+
+impl<'a> PackIndexAccess<'a, '_> {
+    fn find(&self, oid: &ObjectId) -> Option<PackIndexLookup> {
+        if oid.format() != self.format {
+            return None;
+        }
+        let bucket = usize::from(oid.as_bytes()[0]);
+        let mut start = if bucket == 0 {
+            0
+        } else {
+            self.fanout[bucket - 1] as usize
+        };
+        let mut end = self.fanout[bucket] as usize;
+        let target = oid.as_bytes();
+
+        while start < end {
+            let mid = start + (end - start) / 2;
+            match self.oid_bytes_at(mid).cmp(target) {
+                std::cmp::Ordering::Less => start = mid + 1,
+                std::cmp::Ordering::Equal => return self.lookup_at(mid),
+                std::cmp::Ordering::Greater => end = mid,
+            }
+        }
+        None
+    }
+
+    fn oid_bytes_at(&self, idx: usize) -> &'a [u8] {
         let hash_len = self.format.raw_len();
         match &self.tables {
             PackIndexViewTables::V1 { entry_table } => {
@@ -508,7 +544,7 @@ impl<'a> PackIndexView<'a> {
         }
     }
 
-    pub(crate) fn lookup_at(&self, idx: usize) -> Option<PackIndexLookup> {
+    fn lookup_at(&self, idx: usize) -> Option<PackIndexLookup> {
         if idx >= self.count {
             return None;
         }
@@ -542,7 +578,7 @@ impl<'a> PackIndexView<'a> {
         }
     }
 
-    pub(crate) fn slice(&self, range: Range<usize>) -> &'a [u8] {
+    fn slice(&self, range: Range<usize>) -> &'a [u8] {
         &self.bytes[range]
     }
 }
@@ -591,10 +627,29 @@ impl PackIndexViewData {
         &self.fanout
     }
 
-    pub fn find(&self, oid: &ObjectId) -> Option<PackIndexLookup> {
-        self.as_view().find(oid)
+    fn access(&self) -> PackIndexAccess<'_, '_> {
+        PackIndexAccess {
+            count: self.count,
+            fanout: &self.fanout,
+            bytes: self.bytes.as_bytes(),
+            format: self.format,
+            tables: &self.tables,
+        }
     }
 
+    pub fn find(&self, oid: &ObjectId) -> Option<PackIndexLookup> {
+        self.access().find(oid)
+    }
+
+    /// Borrow the index bytes as a public view. The view cannot outlive its
+    /// owner, as checked by the compiler:
+    ///
+    /// ```compile_fail
+    /// use sley_pack::{PackIndexView, PackIndexViewData};
+    /// fn escape(index: &PackIndexViewData) -> PackIndexView<'static> {
+    ///     index.as_view()
+    /// }
+    /// ```
     pub fn as_view(&self) -> PackIndexView<'_> {
         PackIndexView {
             version: self.version,
@@ -610,7 +665,7 @@ impl PackIndexViewData {
 
     /// Offset/CRC lookup for the entry at `idx` in oid-sorted pack-index order.
     pub fn lookup_at(&self, idx: usize) -> Option<PackIndexLookup> {
-        self.as_view().lookup_at(idx)
+        self.access().lookup_at(idx)
     }
 
     /// The object id at `idx` in oid-sorted pack-index order.
@@ -620,14 +675,14 @@ impl PackIndexViewData {
                 "pack index position out of range".into(),
             ));
         }
-        ObjectId::from_raw(self.format, self.as_view().oid_bytes_at(idx))
+        ObjectId::from_raw(self.format, self.access().oid_bytes_at(idx))
     }
 
     /// Resolve a pack offset to its object id by scanning every index entry.
     pub fn oid_at_offset_linear(&self, offset: u64) -> Option<ObjectId> {
-        let view = self.as_view();
+        let access = self.access();
         for idx in 0..self.count {
-            let lookup = view.lookup_at(idx)?;
+            let lookup = access.lookup_at(idx)?;
             if lookup.offset == offset {
                 return self.oid_at(idx).ok();
             }
@@ -3029,5 +3084,114 @@ impl EwahBuilder {
             words: self.words,
             rlw_position,
         })
+    }
+}
+
+#[cfg(test)]
+mod borrowed_index_access {
+    use super::*;
+
+    #[test]
+    fn owned_and_borrowed_lookups_agree_for_both_layouts_and_hashes() {
+        for format in [ObjectFormat::Sha1, ObjectFormat::Sha256] {
+            let oid = |first, last| {
+                let mut bytes = vec![0; format.raw_len()];
+                bytes[0] = first;
+                *bytes.last_mut().expect("hash byte") = last;
+                ObjectId::from_raw(format, &bytes).expect("oid")
+            };
+            let entries = [(0, 1), (0, 2), (128, 1), (128, 1), (255, 1)]
+                .into_iter()
+                .enumerate()
+                .map(|(idx, (first, last))| PackIndexEntry {
+                    oid: oid(first, last),
+                    crc32: idx as u32 + 1,
+                    offset: 0x8000_0000 + idx as u64,
+                })
+                .collect::<Vec<_>>();
+            let bytes = PackIndex::write_v2(format, &entries, &oid(0, 0)).expect("v2");
+            let mut v1 = Vec::new();
+            let view = PackIndexView::parse(&bytes, format).expect("parse v2");
+            for count in view.fanout {
+                v1.extend_from_slice(&count.to_be_bytes());
+            }
+            for (idx, entry) in entries.iter().enumerate() {
+                v1.extend_from_slice(&(idx as u32 + 12).to_be_bytes());
+                v1.extend_from_slice(entry.oid.as_bytes());
+            }
+            v1.extend_from_slice(oid(0, 0).as_bytes());
+            let checksum = sley_core::digest_bytes(format, &v1).expect("checksum");
+            v1.extend_from_slice(checksum.as_bytes());
+            for bytes in [bytes, v1] {
+                let borrowed = PackIndexView::parse(&bytes, format).expect("borrowed");
+                let owned =
+                    PackIndexViewData::parse(Arc::from(bytes.clone()), format).expect("owned");
+                let access = owned.access();
+                assert!(std::ptr::eq(access.fanout, &owned.fanout));
+                assert!(std::ptr::eq(access.tables, &owned.tables));
+                assert_eq!(access.bytes.as_ptr(), owned.bytes.as_bytes().as_ptr());
+                assert!(std::mem::size_of_val(&access) < std::mem::size_of_val(&borrowed));
+                // The duplicate bucket [2, 4) must select midpoint 3.
+                let duplicate = owned.find(&oid(128, 1)).expect("duplicate");
+                assert_eq!(duplicate, owned.lookup_at(3).expect("midpoint"));
+                if owned.version == 2 {
+                    assert_eq!(duplicate.crc32, 4);
+                    assert_eq!(duplicate.offset, 0x8000_0003);
+                } else {
+                    assert_eq!(duplicate.offset, 15);
+                }
+                for entry in &entries {
+                    assert_eq!(owned.find(&entry.oid), borrowed.find(&entry.oid));
+                    assert!(owned.find(&entry.oid).is_some());
+                }
+                for missing in [oid(0, 0), oid(64, 0), oid(255, 2)] {
+                    assert_eq!(owned.find(&missing), None);
+                }
+                for idx in 0..entries.len() {
+                    assert_eq!(owned.lookup_at(idx), borrowed.lookup_at(idx));
+                    assert_eq!(owned.oid_at(idx).expect("oid at"), entries[idx].oid);
+                    let lookup = owned.lookup_at(idx).expect("lookup");
+                    assert_eq!(
+                        owned.oid_at_offset_linear(lookup.offset),
+                        Some(entries[idx].oid)
+                    );
+                }
+                assert_eq!(owned.lookup_at(entries.len()), None);
+                assert!(owned.oid_at(entries.len()).is_err());
+                let other = if format == ObjectFormat::Sha1 {
+                    ObjectFormat::Sha256
+                } else {
+                    ObjectFormat::Sha1
+                };
+                let mismatched =
+                    ObjectId::from_raw(other, &vec![0; other.raw_len()]).expect("other hash");
+                assert_eq!(owned.find(&mismatched), None);
+            }
+        }
+    }
+
+    #[test]
+    fn corrupt_large_offset_keeps_strict_rejection_and_trusted_lookup_miss() {
+        let format = ObjectFormat::Sha1;
+        let oid = ObjectId::from_raw(format, &[0; 20]).expect("oid");
+        let entry = PackIndexEntry {
+            oid,
+            crc32: 0,
+            offset: 0x8000_0000,
+        };
+        let mut bytes = PackIndex::write_v2(format, &[entry], &oid).expect("index");
+        let offset_start = 8 + 256 * 4 + format.raw_len() + 4;
+        bytes[offset_start..offset_start + 4].copy_from_slice(&0x8000_0001u32.to_be_bytes());
+        assert!(
+            PackIndexViewData::parse_without_checksum(Arc::from(bytes.clone()), format).is_err()
+        );
+        let owned =
+            PackIndexViewData::parse_trusted_without_checksum(Arc::from(bytes.clone()), format)
+                .expect("trusted layout");
+        let borrowed = PackIndexView::parse_trusted_without_checksum(&bytes, format)
+            .expect("trusted borrowed layout");
+        assert_eq!(owned.find(&oid), None);
+        assert_eq!(owned.lookup_at(0), None);
+        assert_eq!(borrowed.find(&oid), None);
     }
 }

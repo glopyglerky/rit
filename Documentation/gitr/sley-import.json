@@ -2113,10 +2113,10 @@
     },
     {
       "path": "crates/sley-core/src/lib.rs",
-      "sha256": "0b7fe181ae1934a19d7ce5e0c4f330161cbc8cdf5a7b6a456dbaa0df1f3eb48c",
+      "sha256": "ba235616807298c8113fde1a8b563bfe88fa2514ead39a6c1ed511c0664a0285",
       "upstream_blob": "14645b86b9b4841ec0f621d31f032412c97539bd",
       "upstream_sha256": "2b74e264f3bdf7f255bfc09be1768521d0f3e511c9e2a479efb853efcc1c1e90",
-      "change": "Preserve the embedded native Git child command and existing local adaptations."
+      "change": "Preserve the embedded native Git child command and existing local adaptations. Stream SHA-256 Git header and borrowed body separately and check exact frame equivalence."
     },
     {
       "path": "crates/sley-core/src/namespace.rs",
@@ -2874,9 +2874,10 @@
     },
     {
       "path": "crates/sley-pack/src/index.rs",
-      "sha256": "4d947e8c43b9ecfe5b4e0da3f4117d1bdea2d1d9edab4c23113f86e97f56576e",
+      "sha256": "7b404abff1f0384e47ec19d9baf7dd62f8f57b4d98ce5c9cf911856c0d82fd0e",
       "upstream_blob": "6ffda617941121806edbade821f890bdb858fca1",
-      "upstream_sha256": "4d947e8c43b9ecfe5b4e0da3f4117d1bdea2d1d9edab4c23113f86e97f56576e"
+      "upstream_sha256": "4d947e8c43b9ecfe5b4e0da3f4117d1bdea2d1d9edab4c23113f86e97f56576e",
+      "change": "Borrow the fanout and table data directly for lookups on owned indexes. Add pointer identity, lifetime and format regression tests."
     },
     {
       "path": "crates/sley-pack/src/inflate.rs",

@@ -141,11 +141,18 @@ impl Snapshot {
         };
         for component in components {
             require_directory(&entry)?;
-            entry = self
-                .read_tree(entry.oid)?
+            let mut entries = self.read_tree(entry.oid)?;
+            let index = [0o100644, TREE_MODE]
                 .into_iter()
-                .find(|candidate| candidate.name == component)
+                .find_map(|mode| {
+                    entries
+                        .binary_search_by(|candidate| {
+                            tree_name_cmp(&candidate.name, candidate.mode, component, mode)
+                        })
+                        .ok()
+                })
                 .ok_or_else(|| GitError::not_found("path in snapshot tree"))?;
+            entry = entries.swap_remove(index);
         }
         Ok(entry)
     }
@@ -181,17 +188,48 @@ impl Snapshot {
     /// Walk a pinned tree once for source consumers. A missing payload means a
     /// gitlink, symlink or oversized file. Report those gaps to the caller.
     /// Corrupt or missing required objects always fail the walk.
+    ///
+    /// Paths and payloads are borrowed for the current callback only. The path
+    /// buffer is reused between entries; payload bytes borrow the verified
+    /// loaded object without an extra body copy. To retain a path or payload,
+    /// copy it inside the callback, or use [`Self::read`] to retain a blob.
+    ///
+    /// ```compile_fail
+    /// fn retain_borrow(snapshot: &rit::snapshot::Snapshot) {
+    ///     let mut retained = None;
+    ///     snapshot.visit_sources(|path, _, _| {
+    ///         retained = Some(path); // callback-local storage cannot escape
+    ///         Ok(())
+    ///     }).unwrap();
+    ///     assert!(retained.is_some());
+    /// }
+    /// ```
+    ///
+    /// ```compile_fail
+    /// fn retain_payload(snapshot: &rit::snapshot::Snapshot) {
+    ///     let mut retained = None;
+    ///     snapshot.visit_sources(|_, _, payload| {
+    ///         retained = payload; // verified body borrow cannot escape either
+    ///         Ok(())
+    ///     }).unwrap();
+    ///     assert!(retained.is_some());
+    /// }
+    /// ```
     pub fn visit_sources(
         &self,
         mut visit: impl FnMut(&[u8], &SnapshotEntry, Option<&[u8]>) -> Result<()>,
     ) -> Result<()> {
-        let mut stack = vec![(Vec::new(), self.read_tree(self.tree)?.into_iter())];
-        while let Some((base, entries)) = stack.last_mut() {
+        // Keep one path buffer across siblings and remember only parent lengths.
+        // Source indexing otherwise allocates and copies the full directory
+        // prefix once per file, which dominates wide, deeply nested trees.
+        let mut path = Vec::new();
+        let mut stack = vec![(0, self.read_tree(self.tree)?.into_iter())];
+        while let Some((base_len, entries)) = stack.last_mut() {
             let Some(entry) = entries.next() else {
                 stack.pop();
                 continue;
             };
-            let mut path = base.clone();
+            path.truncate(*base_len);
             if !path.is_empty() {
                 path.push(b'/');
             }
@@ -202,7 +240,7 @@ impl Snapshot {
                 ));
             }
             match entry.mode {
-                TREE_MODE => stack.push((path, self.read_tree(entry.oid)?.into_iter())),
+                TREE_MODE => stack.push((path.len(), self.read_tree(entry.oid)?.into_iter())),
                 0o100644 | 0o100755 => {
                     match read_verified(
                         &self.repository,
@@ -242,7 +280,6 @@ impl Snapshot {
                 "snapshot tree {oid} exceeds the limit of {MAX_TREE_ENTRIES} entries"
             )));
         }
-        let mut names = HashSet::with_capacity(tree.entries.len());
         for (index, entry) in tree.entries.iter().enumerate() {
             let name = entry.name.as_bytes();
             if name.is_empty()
@@ -265,18 +302,33 @@ impl Snapshot {
                     entry.mode
                 )));
             }
-            if !names.insert(name) {
-                return Err(GitError::InvalidObject(format!(
-                    "snapshot tree {oid} contains duplicate entry names"
-                )));
-            }
-            if let Some(previous) = index.checked_sub(1).map(|index| &tree.entries[index])
-                && tree_name_cmp(previous.name.as_bytes(), previous.mode, name, entry.mode)
-                    != Ordering::Less
-            {
-                return Err(GitError::InvalidObject(format!(
-                    "snapshot tree {oid} is not in canonical Git tree order"
-                )));
+            if let Some(previous) = index.checked_sub(1).map(|index| &tree.entries[index]) {
+                let ordered =
+                    tree_name_cmp(previous.name.as_bytes(), previous.mode, name, entry.mode)
+                        == Ordering::Less;
+                let duplicate = if !ordered {
+                    tree.entries[..index]
+                        .iter()
+                        .any(|prior| prior.name.as_bytes() == name)
+                } else if entry.mode == TREE_MODE {
+                    tree.entries[..index]
+                        .binary_search_by(|prior| {
+                            tree_name_cmp(prior.name.as_bytes(), prior.mode, name, 0o100644)
+                        })
+                        .is_ok()
+                } else {
+                    false
+                };
+                if duplicate {
+                    return Err(GitError::InvalidObject(format!(
+                        "snapshot tree {oid} contains duplicate entry names"
+                    )));
+                }
+                if !ordered {
+                    return Err(GitError::InvalidObject(format!(
+                        "snapshot tree {oid} is not in canonical Git tree order"
+                    )));
+                }
             }
         }
         // Parsing a mode as an integer also accepts alternate spellings. Only
@@ -619,6 +671,130 @@ mod tests {
         assert_eq!(
             tree_name_cmp(b"a", 0o100644, b"a.c", 0o100644),
             Ordering::Less
+        );
+    }
+
+    fn fixture_tree(repository: &Repository, entries: &[(&[u8], u32, ObjectId)]) -> ObjectId {
+        let mut body = Vec::new();
+        for &(name, mode, oid) in entries {
+            body.extend_from_slice(format!("{mode:o} ").as_bytes());
+            body.extend_from_slice(name);
+            body.push(0);
+            body.extend_from_slice(oid.as_bytes());
+        }
+        repository
+            .write_raw_object(GitObjectType::Tree, body)
+            .unwrap()
+    }
+
+    fn fixture_snapshot(repository: Repository, tree: ObjectId) -> Snapshot {
+        let commit = repository
+            .write_raw_object(
+                GitObjectType::Commit,
+                format!("tree {tree}\n\nfixture\n").into_bytes(),
+            )
+            .unwrap();
+        Snapshot {
+            repository,
+            commit,
+            tree,
+        }
+    }
+
+    #[test]
+    fn source_walk_reuses_paths_without_leaking_directory_prefixes() {
+        for format in [ObjectFormat::Sha1, ObjectFormat::Sha256] {
+            let directory = tempfile::tempdir().unwrap();
+            let repository = Repository::init_with_format(directory.path(), format, false).unwrap();
+            let blob = repository
+                .write_raw_object(GitObjectType::Blob, b"raw\0\xff".to_vec())
+                .unwrap();
+            let empty = fixture_tree(&repository, &[]);
+            let nested = fixture_tree(&repository, &[(b"leaf", 0o100755, blob)]);
+            let child = fixture_tree(
+                &repository,
+                &[
+                    (b"deep", TREE_MODE, nested),
+                    (b"empty", TREE_MODE, empty),
+                    (b"sibling", 0o100644, blob),
+                    (b"\xffraw", 0o100644, blob),
+                ],
+            );
+            let tree = fixture_tree(
+                &repository,
+                &[
+                    (b"a.c", 0o100644, blob),
+                    (b"a", TREE_MODE, child),
+                    (b"link", 0o120000, blob),
+                    (b"submodule", 0o160000, blob),
+                    (b"z", 0o100644, blob),
+                ],
+            );
+            let snapshot = fixture_snapshot(repository, tree);
+            let mut paths = Vec::new();
+            snapshot
+                .visit_sources(|path, entry, bytes| {
+                    assert_eq!(snapshot.stat(path)?, *entry);
+                    if matches!(entry.mode, 0o100644 | 0o100755) {
+                        assert_eq!(bytes.unwrap(), b"raw\0\xff");
+                        assert_eq!(snapshot.read(path, 16)?.bytes(), bytes.unwrap());
+                    } else {
+                        assert!(bytes.is_none());
+                    }
+                    // Retaining an owned copy is supported; borrowed data lasts
+                    // only until this callback returns (see compile-fail example).
+                    paths.push(path.to_vec());
+                    Ok(())
+                })
+                .unwrap();
+            let expected: Vec<Vec<u8>> = [
+                b"a.c".as_slice(),
+                b"a/deep/leaf",
+                b"a/sibling",
+                b"a/\xffraw",
+                b"link",
+                b"submodule",
+                b"z",
+            ]
+            .into_iter()
+            .map(<[u8]>::to_vec)
+            .collect();
+            assert_eq!(paths, expected);
+            assert!(snapshot.list(b"a/empty").unwrap().is_empty());
+            let mut callbacks = 0;
+            assert!(
+                snapshot
+                    .visit_sources(|_, _, _| {
+                        callbacks += 1;
+                        Err(GitError::InvalidFormat("stop".into()))
+                    })
+                    .is_err()
+            );
+            assert_eq!(callbacks, 1);
+        }
+    }
+
+    #[test]
+    fn filesystem_tree_validation_rejects_separated_duplicate_before_lookup() {
+        let directory = tempfile::tempdir().unwrap();
+        let repository = Repository::init(directory.path()).unwrap();
+        let blob = repository
+            .write_raw_object(GitObjectType::Blob, Vec::new())
+            .unwrap();
+        let child = fixture_tree(&repository, &[]);
+        let tree = fixture_tree(
+            &repository,
+            &[
+                (b"a", 0o100644, blob),
+                (b"a.c", 0o100644, blob),
+                (b"a", TREE_MODE, child),
+            ],
+        );
+        let snapshot = fixture_snapshot(repository, tree);
+        let error = snapshot.stat(b"a.c").unwrap_err();
+        assert!(
+            error.to_string().contains("duplicate entry names"),
+            "{error}"
         );
     }
 }
